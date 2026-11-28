@@ -86,6 +86,10 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   // Where the state's register can be searched, the search is the whole first step and the
   // typed form waits behind one tap, unless the visitor is coming back to edit what they typed.
   const searchFirst = !pending && registryStates().some((s) => s.code === defaults.stateCode);
+  // A state was chosen (from a state page or the registered agent picker) but its register can't be
+  // searched here: go straight to the short form, so the visitor isn't first shown a search that
+  // doesn't list their state.
+  const formOnly = Boolean(defaults.stateCode) && !registryStates().some((s) => s.code === defaults.stateCode);
 
   return (
     <section aria-labelledby="find-title" className="overflow-hidden">
@@ -127,31 +131,37 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
             </Notice>
           ) : null}
 
-          <div className="rounded-[var(--radius-surface)] border border-border bg-surface p-5 shadow-card sm:p-8">
-            <RegistrySearch
-              search={searchRegistry}
-              select={selectRegistryEntity}
-              states={registryStates().map((s) => ({ code: s.code, name: s.name }))}
-              stateCode={defaults.stateCode}
-            />
-          </div>
-
-          {searchFirst ? (
-            <details className="group rounded-[var(--radius-surface)] border border-border bg-surface shadow-card">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-[15px] font-semibold text-fg transition-colors hover:text-accent sm:px-8 [&::-webkit-details-marker]:hidden">
-                Can&apos;t find your business? Enter its details instead
-                <CaretDown size={16} weight="bold" aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="border-t border-border p-5 sm:p-8">{lookupForm}</div>
-            </details>
+          {formOnly ? (
+            <div className="rounded-[var(--radius-surface)] border border-border bg-surface p-5 shadow-card sm:p-8">{lookupForm}</div>
           ) : (
             <>
-              <div className="flex items-center gap-3 text-sm text-subtle" aria-hidden>
-                <span className="h-px flex-1 bg-border" />
-                State not listed, or business not found? Enter your details
-                <span className="h-px flex-1 bg-border" />
+              <div className="rounded-[var(--radius-surface)] border border-border bg-surface p-5 shadow-card sm:p-8">
+                <RegistrySearch
+                  search={searchRegistry}
+                  select={selectRegistryEntity}
+                  states={registryStates().map((s) => ({ code: s.code, name: s.name }))}
+                  stateCode={defaults.stateCode}
+                />
               </div>
-              <div className="rounded-[var(--radius-surface)] border border-border bg-surface p-5 shadow-card sm:p-8">{lookupForm}</div>
+
+              {searchFirst ? (
+                <details className="group rounded-[var(--radius-surface)] border border-border bg-surface shadow-card">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-[15px] font-semibold text-fg transition-colors hover:text-accent sm:px-8 [&::-webkit-details-marker]:hidden">
+                    Can&apos;t find your business? Enter its details instead
+                    <CaretDown size={16} weight="bold" aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="border-t border-border p-5 sm:p-8">{lookupForm}</div>
+                </details>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 text-sm text-subtle" aria-hidden>
+                    <span className="h-px flex-1 bg-border" />
+                    State not listed, or business not found? Enter your details
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <div className="rounded-[var(--radius-surface)] border border-border bg-surface p-5 shadow-card sm:p-8">{lookupForm}</div>
+                </>
+              )}
             </>
           )}
 
