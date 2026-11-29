@@ -17,6 +17,7 @@ import { TrackView } from "@/components/analytics/track-view";
 import { StatePicker } from "@/components/funnel/state-picker";
 import { DisclaimerNote } from "@/components/marketing/disclaimer";
 import { JsonLd } from "@/components/marketing/json-ld";
+import { MoreServicesGrid } from "@/components/marketing/more-services-grid";
 import { textLinkClasses } from "@/components/ui/button";
 import { Container } from "@/components/ui/surface";
 import { StateTileMap } from "@/components/visual/state-tile-map";
@@ -163,6 +164,15 @@ export default async function StateServicesPage(props: PageProps<"/services/[sta
               </li>
             ))}
           </ul>
+
+          <div className="grid gap-4 pt-4">
+            <h2 className="text-[24px] font-semibold leading-[1.1] text-fg sm:text-[30px]">More filings in {view.name}</h2>
+            <p className="max-w-[56ch] text-[15px] leading-6 text-muted">
+              Changes, closing, reinstating, certificates, tax IDs and more. We confirm {view.name}&apos;s fee and email the exact total
+              before you pay.
+            </p>
+            <MoreServicesGrid stateCode={view.code} />
+          </div>
 
           <p className="flex items-center gap-2 text-[15px] text-muted">
             <ChatCircleText size={18} weight="bold" aria-hidden className="text-accent" />

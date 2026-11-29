@@ -48,8 +48,13 @@ export function SiteFooter() {
             <Link className={linkClass} href="/annual-report/due-dates">Annual report due dates</Link>
             {businessServices ? (
               <>
+                <Link className={linkClass} href="/business-services">All services</Link>
                 <Link className={linkClass} href="/registered-agent">Registered agent</Link>
                 <Link className={linkClass} href="/business-formation">Start a business</Link>
+                <Link className={linkClass} href="/business-services/amendment">Amendments</Link>
+                <Link className={linkClass} href="/business-services/foreign-qualification">Foreign qualification</Link>
+                <Link className={linkClass} href="/business-services/dissolution">Dissolution</Link>
+                <Link className={linkClass} href="/business-services/ein">EIN</Link>
               </>
             ) : null}
             <Link className={linkClass} href="/states">Filing requirements by state</Link>

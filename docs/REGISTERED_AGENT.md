@@ -34,6 +34,32 @@ so those services stay disabled (`not_offered` in `src/lib/services/catalog.ts`)
 Planning estimates (estimated 2.9% + 30¢ card fee) are on `/admin/economics`. Example:
 registered agent at $119 with $45 wholesale and a $3.75 estimated card fee contributes $70.25.
 
+## Filings by request (amendments and the rest)
+
+Signed agreement (Oct 29, 2026) and the provider's Wholesale Rates sheet (revised Nov 2025)
+also cover, in every state: foreign registration, amendments, dissolution or withdrawal and
+reinstatement ($75 plus state fee); certificates of good standing and certified copies ($50
+plus state fee); EIN ($25 with an SSN, $100 without); S corporation election ($100); nonprofit
+formation (no 501(c)(3)); apostille ($400). Registered agent clients may also list the
+provider's address with the state as their principal office, mailing address and
+member/manager/officer address (agreement 1(a)).
+
+These are listed in `src/lib/services/more-services.ts` and shown at `/business-services`,
+one page each at `/business-services/<slug>`. They have no online checkout yet: the page's form
+emails the request to the support inbox (no database change, nothing charged). Staff then:
+
+1. Confirm the state's fee for that filing, state and entity type on the state's own site.
+2. Email the customer the exact total (our fee and the state fee on separate lines) with a
+   Stripe payment link.
+3. After payment, order it in the partner dashboard and send the customer the state's approval.
+
+Retail prices (proposed Nov 29, 2026): amendment, foreign qualification, dissolution and
+nonprofit formation $99 + state fee; reinstatement $149 + state fees; good standing and
+certified copies $79 + state fee; EIN $79 ($149 without an SSN or ITIN); S corporation
+election $149; apostille $449 + state fees. Not listed: beneficial ownership (BOI) reports,
+because FinCEN's March 2025 rule exempts US-formed companies; the provider's business address
+and mail scanning plans.
+
 ## Launch gates
 
 A sale is possible in a jurisdiction only when **all** of these hold. The code enforces each
