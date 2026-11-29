@@ -57,7 +57,7 @@ export default async function PricingPage() {
     <div className="grid grid-cols-1 gap-6">
       <ConsoleHeader
         title="Pricing"
-        description="Our service fees. The state's government fee always comes from the filing's rule and is shown to customers as a separate line."
+        description="Our service fees. A new or changed fee doesn't charge anyone until you approve it here. The state's fee is separate: it comes from the state rules and shows to customers as its own line."
       />
       <Notice tone="info" title="How prices reach checkout">
         The most specific active price wins (state and entity type, then state, then entity type, then the default). Live checkout refuses any price that is

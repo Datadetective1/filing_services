@@ -60,7 +60,7 @@ export default async function NotificationsPage(props: PageProps<"/admin/notific
     <div className="grid grid-cols-1 gap-5">
       <ConsoleHeader
         title="Emails"
-        description="Every email the system has rendered, newest first."
+        description="A copy of every email the site has sent or tried to send, newest first. Use it to check what a customer received, or why an email failed."
         actions={
           <form action={sendTestEmailAction}>
             <button type="submit" className={opsButton("secondary")}>

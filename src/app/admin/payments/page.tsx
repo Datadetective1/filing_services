@@ -93,7 +93,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <ConsoleHeader title="Payments" description="Payment attempts, refunds and processor webhooks. Rows link to their filing where one exists." />
+      <ConsoleHeader title="Payments" description="Every charge, refund and failed payment, plus the messages Stripe sends us. Look here when a customer asks about a charge. Rows link to their filing where one exists." />
 
       <StatStrip cols={5}>
         <Stat label="Needs review" value={review.length} tone={review.length > 0 ? "danger" : "neutral"} />

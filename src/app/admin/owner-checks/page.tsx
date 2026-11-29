@@ -52,6 +52,10 @@ export default async function OwnerChecksPage() {
       <header className="grid gap-3">
         <p className="text-sm font-semibold text-subtle">Admin only · not indexed</p>
         <h1 className="text-[28px] font-semibold leading-tight text-fg sm:text-[32px]">Owner checks</h1>
+        <p className="rounded-[var(--radius-surface)] border border-border bg-surface-2 px-4 py-3 text-[15px] text-fg">
+          In short: this is the checklist for Filewell filing Washington, Nevada and Utah annual reports itself. Nothing here is
+          needed for the services sold today. Come back only if you decide to file those states yourself.
+        </p>
         <div className="grid gap-2 text-[15px] leading-relaxed text-muted">
           {OWNER_CHECKS_PREAMBLE.map((p) => (
             <Md key={p} text={p} />

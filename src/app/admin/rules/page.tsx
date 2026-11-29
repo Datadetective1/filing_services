@@ -70,7 +70,7 @@ export default async function RulesPage() {
     <div className="grid grid-cols-1 gap-5">
       <ConsoleHeader
         title="State rules"
-        description="Read-only. Rules change only through versioned code and the seed script, and each published version is immutable."
+        description="Each state's filing fees, deadlines and requirements, as the site uses them. Read only: rules change only through versioned code and the seed script, and each published version is immutable."
       />
       {usingRegistry ? (
         <Notice tone="warning" title="The database has no states yet">

@@ -4,6 +4,7 @@ import { firstParam, isoDaysAgo } from "@/components/admin/format";
 import { ConsoleHeader, Panel, Stat, StatStrip } from "@/components/admin/layout-bits";
 import { cn } from "@/components/ui/cn";
 import { Notice } from "@/components/ui/surface";
+import { splitTestRows, testAccountIds } from "@/lib/acquisition/dashboard";
 import { FUNNEL_STEPS, type AnalyticsEvent } from "@/lib/analytics/events";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -16,8 +17,10 @@ const MAX_ROWS = 50_000;
 
 interface EventRow {
   event_name: AnalyticsEvent;
+  state_code: string | null;
   user_id: string | null;
   anonymous_id: string | null;
+  properties: Record<string, unknown> | null;
 }
 
 function pct(numerator: number, denominator: number): string {
@@ -34,13 +37,13 @@ export default async function AnalyticsPage(props: PageProps<"/admin/analytics">
   const events: AnalyticsEvent[] = [...FUNNEL_STEPS.map((s) => s.event), "checkout_started", "payment_completed", "reminder_clicked"];
 
   const db = await createClient();
-  const rows: EventRow[] = [];
+  const allRows: EventRow[] = [];
   let truncated = false;
   let loadError: string | null = null;
   for (let offset = 0; offset < MAX_ROWS; offset += BATCH) {
     const { data, error } = await db
       .from("analytics_events")
-      .select("event_name, user_id, anonymous_id")
+      .select("event_name, state_code, user_id, anonymous_id, properties")
       .in("event_name", [...new Set(events)])
       .gte("created_at", since)
       .order("id", { ascending: true })
@@ -50,10 +53,13 @@ export default async function AnalyticsPage(props: PageProps<"/admin/analytics">
       break;
     }
     const batch = (data ?? []) as EventRow[];
-    rows.push(...batch);
+    allRows.push(...batch);
     if (batch.length < BATCH) break;
     if (offset + BATCH >= MAX_ROWS) truncated = true;
   }
+
+  // Our own testing (staff and test accounts, marked browsers) is left out, as on Acquisition.
+  const { kept: rows, tests } = splitTestRows(allRows, (await testAccountIds()).all);
 
   const actorsByEvent = new Map<AnalyticsEvent, Set<string>>();
   const eventCounts = new Map<AnalyticsEvent, number>();
@@ -83,8 +89,9 @@ export default async function AnalyticsPage(props: PageProps<"/admin/analytics">
   return (
     <div className="grid grid-cols-1 gap-6">
       <ConsoleHeader
-        title="Funnel"
-        description={`Conversion over the last ${days} days. Each step counts distinct visitors: by account when signed in, otherwise by an anonymous browser ID.`}
+        eyebrow={<Link href="/admin/acquisition">Acquisition</Link>}
+        title="Detailed funnel"
+        description={`Every step of the annual report path over the last ${days} days, counting each visitor once. For everyday use, Acquisition is simpler. ${tests.length} events from our own testing are left out.`}
         actions={
           <nav aria-label="Date range" className="inline-flex rounded-full border border-border bg-surface p-1 shadow-[0_1px_2px_rgb(23_35_29/0.04)]">
             {RANGES.map((r) => (

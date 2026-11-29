@@ -28,6 +28,9 @@ export const ANALYTICS_EVENTS = [
   "subscription_renewed",
   "subscription_cancelled",
   "refund_issued",
+  // A request-based filing (amendment, EIN, apostille and the rest) sent from the public
+  // request form. Staff then send a payment link, so there is no checkout event for these.
+  "service_requested",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];

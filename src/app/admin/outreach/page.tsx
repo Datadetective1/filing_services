@@ -36,7 +36,7 @@ export default async function OutreachPage() {
     <div className="grid grid-cols-1 gap-8">
       <ConsoleHeader
         title="Outreach"
-        description="Pennsylvania businesses from the Department of State open register, their annual-report situation, and campaigns you can preview and approve. Nothing on this page sends email."
+        description="Lists of Pennsylvania businesses from the state's open register, and the postcard and email campaigns built from them, to preview and approve. Nothing on this page sends anything."
       />
 
       <Notice tone="warning" title="Real outreach sending is off">
