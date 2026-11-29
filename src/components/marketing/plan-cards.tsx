@@ -16,6 +16,8 @@ interface Plan {
   href: string;
   cta: string;
   featured?: boolean;
+  /** Small label on a featured card. */
+  badge?: string;
 }
 
 function inStates(names: string[], count: number) {
@@ -34,6 +36,8 @@ export function plansFrom(o: PlanOffers): Plan[] {
       points: ["Every state", "Legal mail scanned to you", "Same price at renewal"],
       href: "/registered-agent",
       cta: "Get an agent",
+      featured: true,
+      badge: "Every state",
     });
   }
   if (o.bundleCents !== undefined) {
@@ -44,19 +48,15 @@ export function plansFrom(o: PlanOffers): Plan[] {
       points: ["Registered agent included", "We file your annual report", `In ${o.bundleStateCount} states`],
       href: "/registered-agent",
       cta: "See the bundle",
-      featured: true,
     });
   }
   if (o.reportFromCents !== undefined) {
-    const example = o.reportExample
-      ? [`${o.reportExample.stateName}: ${formatCents(o.reportExample.totalCents, { trimZeros: true })} total, state fee included`]
-      : [];
+    // No single state's total here: the same card serves every state, so it shows the range.
     const base =
       o.providerReportCents !== undefined && o.providerReportCents !== o.reportFromCents
         ? ["Pay once per filing", `${formatCents(o.providerReportCents, { trimZeros: true })} in some states`, `In ${o.reportStateCount} states`]
         : ["Pay once per filing", "The state's confirmation, kept for you", `In ${o.reportStateCount} states`];
-    // With a real total to show, it replaces the first point so the card stays three lines.
-    const points = example.length ? [...example, ...base.slice(1)] : base;
+    const points = base;
     plans.push({
       title: "Annual report",
       lead: "From",
@@ -95,7 +95,7 @@ export function PlanCards({ offers, className = "" }: { offers: PlanOffers; clas
           >
             {p.featured ? (
               <span className="absolute -top-3 left-6 rounded-full bg-highlight px-3 py-1 text-xs font-bold uppercase tracking-wider text-highlight-fg">
-                All in one
+                {p.badge ?? "Popular"}
               </span>
             ) : null}
             <h3 className="text-[17px] font-semibold">{p.title}</h3>

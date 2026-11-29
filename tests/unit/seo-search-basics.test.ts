@@ -13,8 +13,16 @@ describe("main navigation", () => {
     expect(siteNav(false)).toEqual([...SITE_NAV]);
   });
 
-  it("adds Registered agent right after Annual reports once they are live", () => {
-    expect(siteNav(true).map((i) => i.href)).toEqual(["/annual-report", "/registered-agent", "/states", "/pricing", "/help"]);
+  it("leads with every service, then the registered agent, once they are live", () => {
+    expect(siteNav(true).map((i) => i.href)).toEqual(["/business-services", "/registered-agent", "/annual-report", "/pricing", "/help"]);
+    expect(siteNav(true, true).map((i) => i.href)).toEqual([
+      "/business-services",
+      "/registered-agent",
+      "/business-formation",
+      "/annual-report",
+      "/pricing",
+      "/help",
+    ]);
   });
 });
 

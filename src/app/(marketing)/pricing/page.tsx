@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/marketing/breadcrumbs";
 import { DisclaimerNote } from "@/components/marketing/disclaimer";
 import { FaqList } from "@/components/marketing/faq";
 import { JsonLd } from "@/components/marketing/json-ld";
+import { MoreServicesGrid } from "@/components/marketing/more-services-grid";
 import { PlanCards } from "@/components/marketing/plan-cards";
 import { PriceFinder } from "@/components/marketing/price-finder";
 import { textLinkClasses } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = pageMetadata({
   title: "Pricing: State Fee Plus Our Service Fee",
   description:
-    "Registered agent service, annual report filing and the bundle, priced up front. State fees are passed through at cost on their own line.",
+    "Registered agent, annual reports, new businesses, amendments, foreign qualification, dissolution, EINs and more, priced up front. State fees are passed through at cost on their own line.",
   path: "/pricing",
 });
 
@@ -99,6 +100,21 @@ export default async function PricingPage() {
         </Container>
       </section>
 
+      {/* Everything else we file, by request, nationwide */}
+      <section aria-labelledby="more-title" className="py-16 sm:py-24">
+        <Container className="grid gap-8">
+          <div className="grid max-w-2xl gap-3">
+            <h2 id="more-title" className="text-[30px] font-semibold leading-[1.08] text-fg sm:text-[40px]">
+              Every other filing, one flat fee
+            </h2>
+            <p className="text-[17px] leading-relaxed text-muted">
+              In all 50 states and DC. We confirm your state&apos;s fee and email the exact total before you pay.
+            </p>
+          </div>
+          <MoreServicesGrid />
+        </Container>
+      </section>
+
       {/* Annual report: the all-in price for the visitor's state */}
       {statePrices.length > 0 ? (
         <section id="cost" aria-labelledby="cost-title" className="scroll-mt-24 py-16 sm:py-24">
@@ -115,7 +131,7 @@ export default async function PricingPage() {
                 <ArrowRight size={16} weight="bold" aria-hidden />
               </Link>
             </div>
-            <PriceFinder states={statePrices} initialCode="PA" />
+            <PriceFinder states={statePrices} />
           </Container>
         </section>
       ) : null}

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { MORE_SERVICE_SLUGS, moreServicePath } from "@/lib/services/more-services";
 import { absoluteUrl } from "@/config/site";
 import { isStateVerified, listJurisdictions, RULES } from "@/lib/compliance/registry";
 import { ENTITY_TYPE_SLUGS } from "@/lib/domain/types";
@@ -82,6 +83,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Business services pages, only once they are launched (and indexable) on production.
   if (businessServicesIndexable()) {
     entries.push(
+      { url: absoluteUrl("/business-services"), changeFrequency: "monthly", priority: 0.9 },
+      ...MORE_SERVICE_SLUGS.map((slug) => ({ url: absoluteUrl(moreServicePath(slug)), changeFrequency: "monthly" as const, priority: 0.7 })),
       { url: absoluteUrl("/registered-agent"), changeFrequency: "monthly", priority: 0.9 },
       { url: absoluteUrl("/business-formation"), changeFrequency: "monthly", priority: 0.4 },
       { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.8 },

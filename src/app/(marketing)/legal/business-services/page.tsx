@@ -11,7 +11,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const revalidate = 3600;
 
 /** Bump whenever the text below changes. */
-const BUSINESS_SERVICES_TERMS_UPDATED = "2026-11-03";
+const BUSINESS_SERVICES_TERMS_UPDATED = "2026-11-29";
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
@@ -102,7 +102,11 @@ export default function BusinessServicesTermsPage() {
           requirements.
         </li>
         <li>Read what we send you and act on it in time. If you receive a lawsuit or legal document, contact a lawyer.</li>
-        <li>Use the agent&apos;s address only for what the service allows, and do not set up USPS or other mail forwarding from it.</li>
+        <li>
+          Use the agent&apos;s address only for what the service allows, and do not set up USPS or other mail forwarding from it. Where
+          your state allows it, you may list the agent&apos;s address with the state as your business&apos;s principal office or mailing
+          address, and as the address of its members, managers or officers in that role only, never for anyone&apos;s personal use.
+        </li>
         <li>Make sure you are authorized to act for the business you order for.</li>
       </ul>
 
@@ -112,6 +116,12 @@ export default function BusinessServicesTermsPage() {
         the state&apos;s fee for you. In some states our provider files the annual report for us. The state decides whether and when to accept a filing. We do not guarantee approval or timing, and we do
         not advise on entity choice, tax treatment or legal structure. Registered agent service starts only when the appointment is
         confirmed and, for a switch, when the state&apos;s record shows the change.
+      </p>
+      <p>
+        Other filings, such as amendments, foreign qualifications, dissolutions, reinstatements, certificates, EIN applications and
+        S corporation elections, are ordered by request. We email you the total, with the state&apos;s fee on its own line, and file
+        only after you pay it. The same terms apply to them. An EIN application or S corporation election is filed with the IRS from
+        the details you confirm; whether to make an election is your decision, made with your own tax adviser.
       </p>
 
       <h2>8. Renewal</h2>

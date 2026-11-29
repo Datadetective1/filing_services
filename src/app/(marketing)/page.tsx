@@ -7,6 +7,8 @@ import { PriceBreakdown } from "@/components/compliance/price-breakdown";
 import { Photo } from "@/components/media/photo";
 import { planOffers } from "@/lib/services/plan-offers";
 import { pickableStates } from "@/lib/services/state-services";
+import { moreServices } from "@/lib/services/more-services";
+import { MoreServicesGrid } from "@/components/marketing/more-services-grid";
 import { PlanCards } from "@/components/marketing/plan-cards";
 import { FilingCtaLink } from "@/components/marketing/cta-link";
 import { DisclaimerNote } from "@/components/marketing/disclaimer";
@@ -224,8 +226,17 @@ export default async function HomePage() {
               <p className="max-w-[40ch] text-[17px] leading-relaxed text-muted">One flat fee each. The state&apos;s fee is passed through at cost.</p>
             </div>
             <PlanCards offers={offers} />
-            <Link href="/services" className={`${textLinkClasses} inline-flex min-h-11 items-center gap-1.5 justify-self-center`}>
-              See what&apos;s open in your state
+            <div className="grid gap-5 pt-6">
+              <div className="grid justify-items-center gap-2 text-center">
+                <h3 className="text-[24px] font-semibold leading-tight text-fg sm:text-[30px]">And everything after</h3>
+                <p className="max-w-[46ch] text-[17px] leading-relaxed text-muted">
+                  Changes, new states, closing up, certificates and tax IDs. In all 50 states and DC.
+                </p>
+              </div>
+              <MoreServicesGrid />
+            </div>
+            <Link href="/business-services" className={`${textLinkClasses} inline-flex min-h-11 items-center gap-1.5 justify-self-center`}>
+              See every service
               <ArrowRight size={16} weight="bold" aria-hidden />
             </Link>
           </Container>
@@ -335,7 +346,7 @@ export default async function HomePage() {
               className="aspect-[4/3] w-full sm:w-[86%]"
               focus="72% 40%"
             />
-            {rule && previewPeriod ? (
+            {raPrice === undefined && rule && previewPeriod ? (
               <ProductPreview
                 rule={rule}
                 period={previewPeriod}
@@ -358,7 +369,11 @@ export default async function HomePage() {
           </p>
         </div>
         <div className="mt-12">
-          <FilingProcess stateName={stateName} agency={agency} />
+          {raPrice !== undefined ? (
+            <FilingProcess stateName="your state" agency="state's filing office" />
+          ) : (
+            <FilingProcess stateName={stateName} agency={agency} />
+          )}
         </div>
       </Section>
 
@@ -392,6 +407,10 @@ export default async function HomePage() {
       </Section>
 
       {/* 6. Transparent pricing */}
+      {raPrice !== undefined ? (
+        <NationwidePricing offers={offers} />
+      ) : (
+        <>
       <Section labelledBy="pricing-title" band>
         <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
           <div className="grid content-start gap-7">
@@ -444,6 +463,9 @@ export default async function HomePage() {
         </div>
       </Section>
 
+        </>
+      )}
+
       {/* 7. Questions + a person to talk to */}
       <Section labelledBy="faq-title">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-20">
@@ -492,6 +514,53 @@ export default async function HomePage() {
         <DisclaimerNote className="mx-auto mt-6 max-w-7xl" />
       </section>
     </>
+  );
+}
+
+/** Every price at a glance, nationwide: the services with checkout, then the ones by request. */
+async function NationwidePricing({ offers }: { offers: Awaited<ReturnType<typeof planOffers>> }) {
+  const money = (c: number) => formatCents(c, { trimZeros: true });
+  const rows: { label: string; price: string }[] = [
+    ...(offers.raCents !== undefined ? [{ label: "Registered agent", price: `${money(offers.raCents)} / year` }] : []),
+    ...(offers.reportFromCents !== undefined ? [{ label: "Annual report", price: `from ${money(offers.reportFromCents)} + state fee` }] : []),
+    ...(offers.formationCents !== undefined ? [{ label: "Start an LLC or corporation", price: `${money(offers.formationCents)} + state fee` }] : []),
+    { label: "Switch registered agent", price: "State fee only" },
+    ...moreServices()
+      .slice(0, 6)
+      .map((m) => ({ label: m.name, price: `${money(m.feeCents)}${m.feeSuffix ? ` ${m.feeSuffix}` : ""}` })),
+  ];
+  return (
+    <Section labelledBy="pricing-title" band>
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="grid content-start gap-7">
+          <SectionHeading
+            id="pricing-title"
+            title="One flat fee. The state's fee at cost."
+            lede="Our fee and the state's are always separate lines, and you see the total before you pay. Same prices in every state."
+          />
+          <Link href="/business-services" className={`${textLinkClasses} inline-flex min-h-11 items-center gap-1.5 justify-self-start`}>
+            See every service
+            <ArrowRight size={16} weight="bold" aria-hidden />
+          </Link>
+        </div>
+        <Receipt title="Our prices" meta="All 50 states and DC" className="mx-auto w-full max-w-md lg:rotate-[1.2deg]">
+          <dl className="grid gap-2.5 text-[15px]">
+            {rows.map((r) => (
+              <div key={r.label} className="flex items-baseline justify-between gap-4 border-b border-dashed border-border pb-2.5 last:border-0">
+                <dt className="text-muted">{r.label}</dt>
+                <dd className="tnum text-right font-semibold text-fg">{r.price}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-5">
+            <ButtonLink href="/business-services" className="w-full">
+              Get started
+              <ArrowRight size={16} weight="bold" aria-hidden />
+            </ButtonLink>
+          </div>
+        </Receipt>
+      </div>
+    </Section>
   );
 }
 

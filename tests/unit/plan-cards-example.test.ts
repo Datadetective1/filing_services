@@ -5,14 +5,18 @@ import type { PlanOffers } from "@/lib/services/plan-offers";
 const base: PlanOffers = { bundleStateCount: 6, reportFromCents: 4900, reportStateCount: 6, formationStates: [] };
 
 describe("annual report plan card", () => {
-  it("leads with a real all-in total when one is known", () => {
+  it("never leads with one state's total: the card serves every state", () => {
     const card = plansFrom({ ...base, reportExample: { stateName: "Pennsylvania", totalCents: 5600 } }).find((p) => p.title === "Annual report");
-    expect(card?.points[0]).toBe("Pennsylvania: $56 total, state fee included");
+    expect(card?.points.join(" ")).not.toContain("Pennsylvania");
+    expect(card?.points[0]).toBe("Pay once per filing");
     expect(card?.points).toHaveLength(3);
   });
+});
 
-  it("keeps the plain points when no total is known", () => {
-    const card = plansFrom(base).find((p) => p.title === "Annual report");
-    expect(card?.points[0]).toBe("Pay once per filing");
+describe("featured plan", () => {
+  it("features the registered agent, sold in every state, not the bundle", () => {
+    const plans = plansFrom({ ...base, raCents: 11900, bundleCents: 15900 });
+    expect(plans.find((p) => p.featured)?.title).toBe("Registered agent");
+    expect(plans.find((p) => p.title === "Agent + annual report")?.featured).toBeFalsy();
   });
 });

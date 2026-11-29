@@ -52,6 +52,13 @@ const STEPS = [
   { title: "We forward what arrives", body: "We scan legal documents and government notices to your secure dashboard and email you, so you can read them from anywhere." },
 ];
 
+const INCLUDED = [
+  { title: "Legal papers, handled", body: "Lawsuits and official notices are received for your business, scanned to your dashboard and emailed to you." },
+  { title: "Your home address kept private", body: "Where your state allows it, list our address as your business address and for your members or managers, instead of your home." },
+  { title: "State mail scanned", body: "Letters from the state come to your dashboard, so a renewal notice never sits in a mailbox you don't check." },
+  { title: "Every filing after", body: "Annual reports, amendments, foreign qualification and the rest, from the same account." },
+];
+
 export default async function RegisteredAgentPage() {
   if (!businessServicesPagesEnabled()) notFound();
   const prices = await publicServicePrices();
@@ -164,6 +171,20 @@ export default async function RegisteredAgentPage() {
             </p>
           </div>
         </div>
+      </Section>
+
+      <Section>
+        <SectionHeading title="What's included" />
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {INCLUDED.map((item) => (
+            <li key={item.title}>
+              <Card className="grid h-full content-start gap-2 p-5">
+                <h3 className="text-lg font-semibold text-fg">{item.title}</h3>
+                <p className="text-[15px] text-muted">{item.body}</p>
+              </Card>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section band>

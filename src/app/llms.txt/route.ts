@@ -7,6 +7,7 @@ import { businessSearchStates } from "@/lib/seo/business-search";
 import { assumedNameNoticeText } from "@/lib/seo/legal";
 import { annualReportPlaces, pickableStates } from "@/lib/services/state-services";
 import { publicServicePrices } from "@/lib/services/public-prices";
+import { moreServicePath, moreServices } from "@/lib/services/more-services";
 
 export const revalidate = 3600;
 
@@ -31,7 +32,7 @@ export async function GET() {
   const lines = [
     `# ${site.name}`,
     "",
-    `> ${site.name} is a private U.S. business filing service. It files state annual reports, acts as registered agent and forms new LLCs and corporations, online and self-serve. State fees are passed through at cost and shown before payment. ${site.disclaimer}`,
+    `> ${site.name} is a private U.S. business filing service. It acts as registered agent in all 50 states and DC, files state annual reports, forms new LLCs and corporations, and handles amendments, foreign qualifications, dissolutions, reinstatements, certificates of good standing, EINs and S corporation elections. State fees are passed through at cost and shown before payment. ${site.disclaimer}`,
     "",
     "## Services and prices",
     "",
@@ -43,6 +44,12 @@ export async function GET() {
       : []),
     ...(services && bundle !== undefined ? [`- Registered agent plus annual report filing: ${money(bundle)} a year plus the state report fee.`] : []),
     ...(services && formation !== undefined ? [`- [Business formation](${absoluteUrl("/business-formation")}): ${money(formation)} plus the state fee, in ${formationOpenStates().length} states and territories. Registered agent service is an optional add-on.`] : []),
+    ...(services
+      ? moreServices().map(
+          (m) =>
+            `- [${m.name}](${absoluteUrl(moreServicePath(m.slug))}): ${money(m.feeCents)}${m.feeSuffix ? ` ${m.feeSuffix.replace("+", "plus")}` : ", no government fee"}, in all 50 states and DC. Ordered by request: the exact total is emailed before payment.`,
+        )
+      : []),
     "",
     ...(services && formation !== undefined && formationOpenStates().length
       ? [
