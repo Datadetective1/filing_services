@@ -107,7 +107,7 @@ export default async function EconomicsPage() {
     <div className="grid gap-6">
       <ConsoleHeader
         title="Economics"
-        description="Revenue and contribution by service. Government fees are pass-through money and never count as revenue. Planning estimates and competitor prices below are not verified."
+        description="What we keep from each sale after the provider and Stripe are paid. Revenue and contribution by service. Government fees are pass-through money and never count as revenue. Planning estimates and competitor prices below are not verified."
       />
 
       <StatStrip cols={4}>

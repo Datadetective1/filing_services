@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { type Attribution, attributionProperties } from "./attribution";
 import { readAttribution } from "./attribution-server";
 import type { AnalyticsEvent } from "./events";
+import { isInternalBrowser } from "./internal-server";
 
 /**
  * First-party, privacy-conscious analytics: no IP addresses, no user agents, no
@@ -32,6 +33,8 @@ export async function trackServer(
       ...attributionProperties(attribution),
       ...(opts.properties ?? {}),
       ...(opts.dedupeKey ? { dedupe_key: opts.dedupeKey } : {}),
+      // Our own browser (see /admin/acquisition): kept, but left out of the dashboard's real numbers.
+      ...((await isInternalBrowser()) ? { internal: true } : {}),
     };
     if (opts.dedupeKey) {
       const { data } = await db

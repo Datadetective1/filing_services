@@ -117,7 +117,7 @@ export default async function QueuePage(props: PageProps<"/admin/queue">) {
     <div className="grid grid-cols-1 gap-5">
       <ConsoleHeader
         title="Queue"
-        description="Every filing in our hands, soonest deadline first. Open a row to act on it."
+        description="Annual reports we file with the state ourselves, soonest deadline first. Open a row to see its next step and do it."
       />
       <QueueFilters
         values={filters}

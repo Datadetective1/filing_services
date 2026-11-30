@@ -13,6 +13,7 @@ import { BUNDLE_STATES, nationwideBlockers, raSwitchOn } from "@/lib/registered-
 import {
   nextOperatorAction,
   PROVIDER_ORDER_STATUS_LABELS,
+  PROVIDER_WORK_STATUSES,
   providerCancellationDue,
   type BillingStatus,
   type ProviderOrderKind,
@@ -24,15 +25,7 @@ import { one } from "../_lib/data";
 
 export const metadata: Metadata = { title: "Registered agent" };
 
-const WORK_STATUSES: ProviderOrderStatus[] = [
-  "payment_confirmed",
-  "information_needed",
-  "ready_for_provider",
-  "submitted_to_provider",
-  "processing",
-  "cancellation_requested",
-  "provider_termination_pending",
-];
+const WORK_STATUSES = [...PROVIDER_WORK_STATUSES];
 
 const KIND_LABEL: Record<ProviderOrderKind, string> = {
   registered_agent: "Registered agent",
@@ -74,7 +67,7 @@ export default async function RegisteredAgentQueuePage() {
     <div className="grid gap-6">
       <ConsoleHeader
         title="Registered agent"
-        description="Provider orders to work, documents to deliver and billing to review. Payment never activates service: record the provider's confirmation (or the state record) first."
+        description="Orders we place with Registered Agents Inc. (registered agent, formations, $99 annual reports), state mail to forward to customers, and agent billing problems. Work it top to bottom. Payment never activates service: record the provider's confirmation (or the state record) first."
       />
 
       {nationwide.length > 0 ? (

@@ -67,7 +67,7 @@ export default async function AuditPage(props: PageProps<"/admin/audit">) {
 
   return (
     <div className="grid grid-cols-1 gap-5">
-      <ConsoleHeader title="Audit log" description="Append-only record of every important action, newest first." />
+      <ConsoleHeader title="Audit log" description="A history of every important change: who did what, and when, newest first. For checking back later; nothing to do here. Entries can't be edited or deleted." />
 
       <form method="get" action="/admin/audit" aria-label="Filter the audit log" className="grid gap-4 rounded-[var(--radius-surface)] border border-border bg-surface p-4 shadow-[0_1px_2px_rgb(23_35_29/0.04)] sm:p-5">
         <div className="grid grid-cols-1 gap-x-3 gap-y-4 min-[480px]:grid-cols-2 lg:grid-cols-4">

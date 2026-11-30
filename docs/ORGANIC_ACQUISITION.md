@@ -161,3 +161,22 @@ feedback is allowed (for example a weekly feedback thread).
 > No referral fees or contracts. If it's useful I'll give you a link that shows which clients
 > came from you. Happy to walk you through it in 10 minutes.
 > https://www.getfilewell.com/?ref=[code]
+
+## Dashboard: ad spend and our own tests (2026-11-29)
+
+Needs migration `20261129000018_acquisition_spend_and_tests.sql` (adds `ad_spend_days`,
+`analytics_test_accounts` and the `service_requested` event). Until it runs, the page still
+loads and shows spend as not recorded.
+
+- **Ad spend:** one row per day in `ad_spend_days` (Google Ads cost, clicks, impressions),
+  entered on `/admin/acquisition` or written from the Google Ads report. The page shows spend,
+  cost per ad visit and cost per paying customer for the chosen range.
+- **Our own tests:** left out by default. Ours are staff accounts, accounts at our own email
+  domain, accounts marked "our test" on the page, and browsers marked with "Mark this browser
+  as ours" (cookie `fw_internal`, which adds `internal: true` to that browser's events). Any
+  browser used by one of those accounts is left out too. "Include our tests" shows everything.
+- **Funnel:** visits, then started an order (annual report form, service checkout or filing
+  request), then reached payment (checkout or request), then paid. Each step is part of the one
+  before it. Searches, records and reminder sign-ups are shown as shares of visits.
+- **Service requests** (`/business-services/...` request forms) record `service_requested`
+  with the state and service, no name or email.

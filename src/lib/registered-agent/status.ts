@@ -27,6 +27,17 @@ export const PROVIDER_ORDER_STATUSES = [
 ] as const;
 export type ProviderOrderStatus = (typeof PROVIDER_ORDER_STATUSES)[number];
 
+/** Provider orders that still need an operator: placing, following up or finishing a cancellation. */
+export const PROVIDER_WORK_STATUSES: readonly ProviderOrderStatus[] = [
+  "payment_confirmed",
+  "information_needed",
+  "ready_for_provider",
+  "submitted_to_provider",
+  "processing",
+  "cancellation_requested",
+  "provider_termination_pending",
+];
+
 export const PROVIDER_ORDER_KINDS = ["registered_agent", "change_of_agent", "formation", "annual_report"] as const;
 export type ProviderOrderKind = (typeof PROVIDER_ORDER_KINDS)[number];
 

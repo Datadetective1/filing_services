@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { site } from "@/config/site";
+import { trackServer } from "@/lib/analytics/server";
 import { getEmailProvider } from "@/lib/email/provider";
 import { escapeHtml } from "@/lib/email/render";
 import { formatCents } from "@/lib/domain/money";
@@ -85,5 +86,12 @@ export async function requestService(_: ServiceRequestState, formData: FormData)
     console.error("[service request] email failed", e instanceof Error ? e.message : e);
     return { ok: false, error: `We couldn't send that just now. Email ${site.supportEmail} and we'll take it from there.` };
   }
+  // Counted on the acquisition dashboard with the visitor's source. No name or email is recorded.
+  await trackServer("service_requested", {
+    stateCode: r.stateCode,
+    entityType: r.entityType ?? null,
+    filingTypeCode: r.service,
+    properties: { service: r.service, fee_cents: requestFeeCents(r) },
+  });
   return { ok: true, email: r.email };
 }

@@ -78,7 +78,7 @@ export default async function RemindersPage() {
     <div className="grid grid-cols-1 gap-6">
       <ConsoleHeader
         title="Reminders"
-        description="Deadline reminder emails. A daily job plans and sends them, and each one is re-checked on the day it goes out."
+        description="Deadline reminder emails the site sends paying customers. A daily job plans and sends them, and re-checks each one on the day it goes out. You only need this page if one failed."
       />
 
       <StatStrip cols={5}>

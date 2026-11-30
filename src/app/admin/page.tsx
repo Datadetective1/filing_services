@@ -32,6 +32,7 @@ import {
 import { CRITICAL_DAYS, DEADLINE_SENSITIVE_STATUSES, SOON_DAYS } from "@/components/admin/urgency";
 import { cn } from "@/components/ui/cn";
 import { isIndexable, site } from "@/config/site";
+import { acquisitionSummary } from "@/lib/acquisition/dashboard";
 import { sellReadinessRows, sellableStates, type SellReadinessRow } from "@/lib/admin/sell-readiness";
 import { requireStaff } from "@/lib/auth/session";
 import { isRuleSellable, listJurisdictions, RULES, rulesForState } from "@/lib/compliance/registry";
@@ -42,6 +43,7 @@ import { getEmailReadiness } from "@/lib/email/provider";
 import { configuredPaymentProvider, getPaymentReadiness } from "@/lib/payments";
 import { paymentsNeedingReview } from "@/lib/payments/review";
 import { checkStripe, STRIPE_API_VERSION, STRIPE_WEBHOOK_URL, type StripeHealth } from "@/lib/payments/stripe-health";
+import { PROVIDER_WORK_STATUSES } from "@/lib/registered-agent/status";
 import { LEGAL_LAST_UPDATED } from "@/lib/seo/legal";
 import { checkSupabaseKeys } from "@/lib/supabase/health";
 import { createClient } from "@/lib/supabase/server";
@@ -106,7 +108,7 @@ export default async function TodayPage() {
   const soonDate = addDays(today, SOON_DAYS);
   const criticalDate = addDays(today, CRITICAL_DAYS);
 
-  const [upcoming, paidToday, ready, waiting, failedPayments, rejected, criticalFilings, reviewPayments, eventErrors, failedReminders, completedToday, checkoutStarts, paymentsCompleted, paidFilings, activePrices, failedEmails] =
+  const [upcoming, paidToday, ready, waiting, failedPayments, rejected, criticalFilings, reviewPayments, eventErrors, failedReminders, completedToday, paidFilings, activePrices, failedEmails] =
     await Promise.all([
       db
         .from("filings")
@@ -136,8 +138,6 @@ export default async function TodayPage() {
         .limit(10),
       db.from("reminders").select("id", { count: "exact", head: true }).eq("status", "failed").gte("processed_at", sevenDaysAgo),
       db.from("filings").select("id", { count: "exact", head: true }).gte("completed_at", startOfToday),
-      db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_name", "checkout_started").gte("created_at", sevenDaysAgo),
-      db.from("analytics_events").select("id", { count: "exact", head: true }).eq("event_name", "payment_completed").gte("created_at", sevenDaysAgo),
       // Every paid filing that may need the operator: active work, plus cancelled orders still holding money.
       db
         .from("filings")
@@ -157,6 +157,13 @@ export default async function TodayPage() {
         .not("template_key", "like", "staff_%")
         .gte("created_at", sevenDaysAgo),
     ]);
+
+  // Elsewhere in the console: registered agent work, and real (non-test) visitors this week.
+  const [providerWork, mailToForward, week] = await Promise.all([
+    db.from("provider_orders").select("id", { count: "exact", head: true }).in("status", [...PROVIDER_WORK_STATUSES]),
+    db.from("service_documents").select("id", { count: "exact", head: true }).is("customer_notified_at", null),
+    acquisitionSummary(sevenDaysAgo).catch(() => null),
+  ]);
 
   // Money: only live payments count. Sandbox and test-mode orders collected nothing.
   const allPaidRows = (paidToday.data ?? []) as { id: string; service_fee_cents: number; government_fee_cents: number; payment_mode: string }[];
@@ -257,7 +264,7 @@ export default async function TodayPage() {
     <div className="grid grid-cols-1 gap-8">
       <ConsoleHeader
         title="Today"
-        description={`${formatLongDate(today)}. Counts use Eastern Time.`}
+        description={`${formatLongDate(today)}. What needs you right now: each paid customer's next step first, then anything urgent, then the other work waiting. Counts use Eastern Time.`}
         actions={
           <Link href="/admin/queue" className={opsButton("primary")}>
             Open the queue
@@ -479,9 +486,9 @@ export default async function TodayPage() {
           >
             <div className="border-b border-border/70 px-5 py-4">
               <h2 id="work-title" className="text-[17px] font-semibold leading-snug text-fg">
-                Work queue
+                Work to do
               </h2>
-              <p className="text-sm text-muted">Each line opens the matching filings.</p>
+              <p className="text-sm text-muted">Each line opens the page where you do it. A 0 means nothing is waiting there.</p>
             </div>
             <ul className="divide-y divide-border/70">
               <WorkLine
@@ -507,6 +514,20 @@ export default async function TodayPage() {
               />
               <WorkLine count={n(rejected.count)} label="Rejected filings" hint="Need a fix and resubmission" href={queueHref({ status: "rejected" })} tone="danger" />
               <WorkLine count={n(failedPayments.count)} label="Failed payments" hint="Last 7 days" href="/admin/payments#failed" tone="danger" />
+              <WorkLine
+                count={n(providerWork.count)}
+                label="Agent, formation and $99 report orders"
+                hint="Orders to place or follow with Registered Agents Inc."
+                href="/admin/registered-agent"
+                tone="accent"
+              />
+              <WorkLine
+                count={n(mailToForward.count)}
+                label="Mail to forward"
+                hint="State mail received for agent customers, not sent on yet"
+                href="/admin/registered-agent"
+                tone="warning"
+              />
             </ul>
           </section>
 
@@ -650,19 +671,19 @@ export default async function TodayPage() {
             tone={n(completedToday.count) > 0 ? "success" : "neutral"}
           />
           <Link
-            href="/admin/analytics"
+            href="/admin/acquisition?range=7"
             className="group grid min-h-[6.5rem] content-between gap-3 bg-surface px-5 py-4 transition-colors hover:bg-bg focus-visible:relative focus-visible:z-10"
           >
             <span className="flex items-start justify-between gap-2 text-[13px] font-medium text-muted">
-              Funnel, last 7 days
+              Real visitors, last 7 days
               <CaretRight size={14} weight="bold" className="mt-0.5 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
             </span>
             <span className="tnum grid gap-1 text-sm text-fg">
               <span>
-                <span className="font-display text-xl font-semibold">{n(checkoutStarts.count)}</span> checkouts started
+                <span className="font-display text-xl font-semibold">{week ? (week.funnel.find((s) => s.key === "checkouts")?.total ?? 0) : "?"}</span> reached payment
               </span>
               <span>
-                <span className="font-display text-xl font-semibold">{n(paymentsCompleted.count)}</span> payments completed
+                <span className="font-display text-xl font-semibold">{week ? week.paid.total : "?"}</span> paid customers
               </span>
             </span>
           </Link>
