@@ -22,6 +22,7 @@ import { stateRegisteredAgentFaq } from "@/lib/services/public-faq";
 import { publicServicePrices } from "@/lib/services/public-prices";
 import { breadcrumbJsonLd, businessServiceJsonLd, faqJsonLd, graph } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { raStartHref } from "@/lib/registered-agent/start-path";
 import { businessSearchStateBySlug } from "@/lib/seo/business-search";
 import { stateLookupEnabled } from "@/lib/compliance/launch";
 
@@ -195,10 +196,10 @@ export default async function RegisteredAgentStatePage(props: PageProps<"/regist
           </div>
           <div className="grid content-start gap-4">
             <Card className="grid content-start gap-3 p-5">
-              <h2 className="text-lg font-semibold text-fg">Ready to switch?</h2>
+              <h2 className="text-lg font-semibold text-fg">Already have a {j.name} business?</h2>
               <p className="text-[15px] text-muted">Look up your business and we fill in the order for you.</p>
-              <FilingCtaLink href={`/registered-agent/start?state=${j.code}`} prefetch={false} stateCode={j.code} size="md">
-                Get started
+              <FilingCtaLink href={raStartHref("existing", j.code)} prefetch={false} stateCode={j.code} size="md">
+                I already have a business
               </FilingCtaLink>
               <Link href="/registered-agent" className={textLinkClasses}>
                 How registered agent service works
@@ -209,8 +210,8 @@ export default async function RegisteredAgentStatePage(props: PageProps<"/regist
               <p className="text-[15px] text-muted">
                 {j.appointmentProcess ?? "You name your registered agent when you form the business."} We give you our agent&apos;s details for your filing.
               </p>
-              <Link href="/registered-agent/start?for=new" prefetch={false} className={buttonClasses("secondary", "md")}>
-                Get an agent for a new business
+              <Link href={raStartHref("new", j.code)} prefetch={false} className={buttonClasses("primary", "md")}>
+                I&apos;m starting a business
               </Link>
               {formsHere ? (
                 <Link href={formationStatePath(j.slug)} className={textLinkClasses}>

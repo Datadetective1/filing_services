@@ -19,6 +19,7 @@ import { REGISTERED_AGENT_FAQ } from "@/lib/services/public-faq";
 import { publicServicePrices } from "@/lib/services/public-prices";
 import { breadcrumbJsonLd, businessServiceJsonLd, faqJsonLd, graph } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { raStartHref } from "@/lib/registered-agent/start-path";
 
 export const revalidate = 3600;
 
@@ -132,13 +133,15 @@ export default async function RegisteredAgentPage() {
               Get started
             </FilingCtaLink>
           )}
-          <p className="text-[15px] text-muted">
-            Starting a new business?{" "}
-            <Link href="/registered-agent/start?for=new" prefetch={false} className={textLinkClasses}>
-              Get an agent for a new business
-            </Link>
-            .
-          </p>
+          {states.length > 0 ? null : (
+            <p className="text-[15px] text-muted">
+              Starting a new business?{" "}
+              <Link href={raStartHref("new")} prefetch={false} className={textLinkClasses}>
+                Get an agent for a new business
+              </Link>
+              .
+            </p>
+          )}
           <p className="text-sm text-subtle">The registered agent on the state&apos;s record is our provider, {PROVIDER_LEGAL_NAME}</p>
         </div>
       </PageIntro>

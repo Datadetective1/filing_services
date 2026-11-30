@@ -26,10 +26,16 @@ vi.mock("@/lib/registered-agent/sales", async (orig) => ({
   businessServicesPagesEnabled: () => true,
 }));
 
+const tracked = vi.hoisted(() => [] as { event: string; opts: Record<string, unknown> }[]);
+vi.mock("@/lib/analytics/server", () => ({
+  trackServer: vi.fn(async (event: string, opts: Record<string, unknown>) => void tracked.push({ event, opts })),
+}));
+
 const NEW_BUSINESS = "/dashboard/services/new-business";
 
 beforeEach(() => {
   jar.clear();
+  tracked.length = 0;
   exchangeError = null;
   signedIn = false;
 });
@@ -108,24 +114,41 @@ describe("registered agent buttons", () => {
     return { res, to: res.headers.get("location") ? new URL(res.headers.get("location") ?? "") : null };
   }
 
-  it("new business, signed out: create an account that returns to the order", async () => {
-    const { to } = await start("?for=new");
+  it("a plain Get started asks first: existing or new, keeping the state and setting nothing", async () => {
+    const { to } = await start("?state=mt");
+    expect(to?.pathname).toBe("/registered-agent/start/choose");
+    expect(to?.searchParams.get("state")).toBe("MT");
+    expect(jar.size).toBe(0);
+    expect(tracked).toEqual([]);
+    const bare = await start("");
+    expect(bare.to?.pathname).toBe("/registered-agent/start/choose");
+    expect(bare.to?.search).toBe("");
+    expect((await start("?state=ZZ&for=maybe")).to?.search).toBe("");
+  });
+
+  it("new business, signed out: create an account that returns to the order in their state", async () => {
+    const { to } = await start("?for=new&state=ky");
     expect(to?.pathname).toBe("/signup");
-    expect(to?.searchParams.get("next")).toBe(NEW_BUSINESS);
+    expect(to?.searchParams.get("next")).toBe(`${NEW_BUSINESS}?state=KY`);
     expect(jar.get("fw_service_intent")).toBe("registered_agent");
+    expect(tracked).toEqual([
+      { event: "filing_cta_clicked", opts: expect.objectContaining({ stateCode: "KY", properties: { ra_path: "new", source: "server" } }) },
+    ]);
   });
 
   it("new business, signed in: straight to the order", async () => {
     signedIn = true;
-    const { to } = await start("?for=new");
-    expect(to?.pathname).toBe(NEW_BUSINESS);
+    expect((await start("?for=new")).to?.pathname).toBe(NEW_BUSINESS);
+    const withState = (await start("?for=new&state=WY")).to;
+    expect(`${withState?.pathname}${withState?.search}`).toBe(`${NEW_BUSINESS}?state=WY`);
   });
 
   it("existing business: the lookup, remembering it's for an agent", async () => {
-    const { to } = await start("?state=tx");
+    const { to } = await start("?for=existing&state=tx");
     expect(to?.pathname).toBe("/find");
     expect(to?.searchParams.get("state")).toBe("TX");
     expect(jar.get("fw_service_intent")).toBe("registered_agent");
+    expect(tracked[0]?.opts).toMatchObject({ stateCode: "TX", properties: { ra_path: "existing", source: "server" } });
   });
 
   it("a prefetch sets nothing", async () => {
@@ -133,6 +156,7 @@ describe("registered agent buttons", () => {
     const res = await GET(new NextRequest("https://www.getfilewell.com/registered-agent/start?for=new", { headers: { "next-router-prefetch": "1" } }));
     expect(res.status).toBe(204);
     expect(jar.size).toBe(0);
+    expect(tracked).toEqual([]);
   });
 });
 
