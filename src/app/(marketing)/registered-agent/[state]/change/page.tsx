@@ -15,6 +15,7 @@ import { publicServicePrices } from "@/lib/services/public-prices";
 import { changeAgentGuide } from "@/lib/seo/change-agent";
 import { articleJsonLd, breadcrumbJsonLd, faqJsonLd, graph } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { raStartHref } from "@/lib/registered-agent/start-path";
 
 export const revalidate = 3600;
 
@@ -134,7 +135,7 @@ export default async function ChangeAgentPage(props: PageProps<"/registered-agen
             <p className="text-[15px] text-muted">
               {priceText ? `${priceText} a year, the same at renewal. ` : ""}We file the change for you. You pay only the state&apos;s fee.
             </p>
-            <Link href={`/registered-agent/start?state=${j.code}`} prefetch={false} className={buttonClasses("primary", "md")}>
+            <Link href={raStartHref("existing", j.code)} prefetch={false} className={buttonClasses("primary", "md")}>
               Switch to Filewell
             </Link>
             <Link href={`/registered-agent/${j.slug}`} className={textLinkClasses}>

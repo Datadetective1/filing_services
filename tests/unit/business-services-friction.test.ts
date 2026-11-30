@@ -68,7 +68,7 @@ describe("public pages hand off to the order", () => {
   it("send visitors through the intent route, without prefetching it", () => {
     for (const f of ["src/app/(marketing)/registered-agent/page.tsx", "src/app/(marketing)/registered-agent/[state]/page.tsx"]) {
       const src = readFileSync(f, "utf8");
-      expect(src).toMatch(/href=\{?[`"]\/registered-agent\/start/);
+      expect(src).toMatch(/href=\{(?:[`"]\/registered-agent\/start|raStartHref\()/);
       expect(src).toMatch(/prefetch=\{false\}/);
     }
   });

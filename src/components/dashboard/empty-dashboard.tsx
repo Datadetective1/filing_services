@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { DEFAULT_REMINDER_OFFSETS } from "@/lib/domain/reminders";
 import { Photo } from "@/components/media/photo";
 import { ButtonLink } from "@/components/ui/button";
+import { raStartHref } from "@/lib/registered-agent/start-path";
 
 const STEPS = [
   "Tell us your state, your type of business and its name.",
@@ -108,11 +109,11 @@ function AgentFirst() {
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <ButtonLink href="/registered-agent/start" prefetch={false} size="lg">
+        <ButtonLink href={raStartHref("existing")} prefetch={false} size="lg">
           I already have a business
           <ArrowRight size={18} weight="bold" aria-hidden />
         </ButtonLink>
-        <ButtonLink href="/dashboard/services/new-business" size="lg" variant="secondary">
+        <ButtonLink href={raStartHref("new")} prefetch={false} size="lg" variant="secondary">
           I&apos;m starting a business
         </ButtonLink>
       </div>

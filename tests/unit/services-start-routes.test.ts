@@ -20,6 +20,7 @@ vi.mock("@/lib/services/intent", () => ({
   setServiceIntent: vi.fn(async (i: string) => void h.intent.push(i)),
   clearServiceIntent: vi.fn(async () => void h.cleared.push("intent")),
 }));
+vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn(async () => {}) }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: vi.fn(async () => h.user) }));
 vi.mock("@/lib/lookup/pending", () => ({
   readPendingLookup: vi.fn(async () => h.lookup),
@@ -50,14 +51,14 @@ const req = (path: string, headers: Record<string, string> = {}) => new NextRequ
 describe("GET /registered-agent/start", () => {
   it("remembers the intent and opens the lookup in the chosen state", async () => {
     const { GET } = await import("@/app/(marketing)/registered-agent/start/route");
-    const res = await GET(req("/registered-agent/start?state=tx"));
+    const res = await GET(req("/registered-agent/start?for=existing&state=tx"));
     expect(res.headers.get("location")).toBe("http://localhost/find?state=TX");
     expect(h.intent).toEqual(["registered_agent"]);
   });
 
   it("ignores an unknown state and does nothing on production before launch", async () => {
     const { GET } = await import("@/app/(marketing)/registered-agent/start/route");
-    expect((await GET(req("/registered-agent/start?state=ZZ"))).headers.get("location")).toBe("http://localhost/find");
+    expect((await GET(req("/registered-agent/start?for=existing&state=ZZ"))).headers.get("location")).toBe("http://localhost/find");
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
     h.intent = [];

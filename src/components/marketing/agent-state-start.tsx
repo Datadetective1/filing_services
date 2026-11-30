@@ -6,7 +6,9 @@ import { Label, Select } from "@/components/ui/field";
 import { track } from "@/lib/analytics/client";
 
 /**
- * Top-of-page start for registered agent service: pick the state, press one button.
+ * Top-of-page start for registered agent service: pick the state, then say whether the business
+ * already exists or is being formed. Each choice is its own submit button (?for=existing or
+ * ?for=new), so nobody still forming an LLC is sent to look up a business that doesn't exist yet.
  * A plain GET form to /registered-agent/start, so it works without JavaScript too.
  */
 export function AgentStateStart({ states }: { states: { code: string; name: string }[] }) {
@@ -15,7 +17,7 @@ export function AgentStateStart({ states }: { states: { code: string; name: stri
     <form
       action="/registered-agent/start"
       method="get"
-      className="grid max-w-xl gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+      className="grid max-w-xl gap-4"
       onSubmit={() => track("filing_cta_clicked", state ? { stateCode: state } : {})}
     >
       <div className="grid gap-1.5">
@@ -31,9 +33,17 @@ export function AgentStateStart({ states }: { states: { code: string; name: stri
           ))}
         </Select>
       </div>
-      <button type="submit" className={buttonClasses("primary", "lg")}>
-        Get started
-      </button>
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-sm font-medium text-fg">Already have a business, or starting one?</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button type="submit" name="for" value="existing" className={buttonClasses("primary", "lg")}>
+            I already have a business
+          </button>
+          <button type="submit" name="for" value="new" className={buttonClasses("primary", "lg")}>
+            I&apos;m starting a business
+          </button>
+        </div>
+      </fieldset>
     </form>
   );
 }
