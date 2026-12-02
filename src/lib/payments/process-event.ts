@@ -3,6 +3,7 @@ import { isProductionEnvironment } from "@/config/site";
 import { businessAttribution } from "@/lib/analytics/attribution-server";
 import { trackServer } from "@/lib/analytics/server";
 import { loadFilingContext } from "@/lib/filings/context";
+import { afterCheckoutExpired } from "./checkout-recovery";
 import { formatCents } from "@/lib/domain/money";
 import { sendNotification } from "@/lib/notifications/send";
 import { notifyStaff } from "@/lib/notifications/staff";
@@ -171,6 +172,14 @@ async function handle(event: NormalizedPaymentEvent): Promise<string> {
             filingId: ctx.filing.id,
             businessId: ctx.filing.businessId,
           });
+        }
+      }
+      if (status === "expired") {
+        // A follow-up email must never fail or retry the webhook itself.
+        try {
+          await afterCheckoutExpired(payment.id);
+        } catch (e) {
+          console.error("checkout_expired email failed", e instanceof Error ? e.message : e);
         }
       }
       return `payment_${status}`;
