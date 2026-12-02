@@ -52,10 +52,14 @@ function withAttribution(request: NextRequest, response: NextResponse): NextResp
 /**
  * A visitor who opens an annual report page has switched to the annual report: forget a
  * registered agent choice from earlier, so "Have us file it" leads to the annual report order
- * and not the agent order. Real visits only: a router prefetch never changes the cookie.
+ * and not the agent order. Real page loads only: a router prefetch never changes the cookie,
+ * and neither does any router (RSC) request, because Next.js sends some prefetches of
+ * dynamic pages with no prefetch header. The header and footer link to annual report pages,
+ * so those prefetches were wiping the choice seconds after the registered agent lookup
+ * opened. "Have us file it" still forgets it through /annual-report/start.
  */
 export function withoutStaleAgentIntent(request: NextRequest, response: NextResponse): NextResponse {
-  if (request.method !== "GET" || request.headers.has("next-router-prefetch")) return response;
+  if (request.method !== "GET" || request.headers.has("next-router-prefetch") || request.headers.has("rsc")) return response;
   if (!request.cookies.has(SERVICE_INTENT_COOKIE) || !isAnnualReportPath(request.nextUrl.pathname)) return response;
   response.cookies.delete(SERVICE_INTENT_COOKIE);
   return response;
