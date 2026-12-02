@@ -92,7 +92,7 @@ export const DEFAULT_TEMPLATES: TemplateDef[] = [
     subject: "Finishing your {{state_name}} {{order_name}}",
     body:
       "{{greeting}}\n\n" +
-      "Thanks for starting your {{order_name}} order for {{company_name}}. The checkout closed before payment went through, so nothing was charged.\n\n" +
+      "Thanks for starting your {{order_name}} order for {{company_name_end}} The checkout closed before payment went through, so nothing was charged.\n\n" +
       "If you'd still like to go ahead, your details are saved, so it only takes a minute. The total is {{amount}}.{{included_note}}\n\n" +
       "If something got in the way or you have a question, just reply to this email and we'll help.",
     ctaLabel: "Finish your order",

@@ -106,6 +106,8 @@ export async function afterCheckoutExpired(paymentId: string, now: Date = new Da
     vars: {
       greeting: firstName ? `Hi ${firstName},` : "Hi,",
       company_name: details.companyName,
+      // Ends the sentence without doubling a name's own final period ("L.L.C.").
+      company_name_end: details.companyName.endsWith(".") ? details.companyName : `${details.companyName}.`,
       state_name: details.stateName,
       order_name: details.orderName,
       amount: formatCents(order.total_cents as number),
