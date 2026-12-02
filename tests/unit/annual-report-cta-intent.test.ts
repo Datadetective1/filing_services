@@ -41,19 +41,21 @@ describe("annual report pages", () => {
     );
   const cleared = (res: NextResponse) => (res.headers.get("set-cookie") ?? "").includes(`${SERVICE_INTENT_COOKIE}=;`);
 
+  const page = { "sec-fetch-dest": "document" };
+
   it("clear the agent choice on a real visit", () => {
-    expect(cleared(visit("/annual-report/pennsylvania"))).toBe(true);
-    expect(cleared(visit("/pennsylvania/annual-report-after-deadline"))).toBe(true);
+    expect(cleared(visit("/annual-report/pennsylvania", page))).toBe(true);
+    expect(cleared(visit("/pennsylvania/annual-report-after-deadline", page))).toBe(true);
   });
 
   it("keep it on the agent pages, the lookup itself and router prefetches", () => {
-    expect(cleared(visit("/registered-agent/pennsylvania"))).toBe(false);
-    expect(cleared(visit("/find?state=PA"))).toBe(false);
-    expect(cleared(visit("/annual-report/pennsylvania", { "next-router-prefetch": "1" }))).toBe(false);
+    expect(cleared(visit("/registered-agent/pennsylvania", page))).toBe(false);
+    expect(cleared(visit("/find?state=PA", page))).toBe(false);
+    expect(cleared(visit("/annual-report/pennsylvania", { "sec-fetch-dest": "empty" }))).toBe(false);
   });
 
-  it("keep it on a full-page prefetch, which carries no prefetch header (the lookup's footer links)", () => {
-    expect(cleared(visit("/annual-report/colorado", { rsc: "1", "next-router-state-tree": "%5B%5D" }))).toBe(false);
-    expect(cleared(visit("/annual-report", { rsc: "1" }))).toBe(false);
+  it("keep it on a full-page prefetch, whose rsc header Next.js strips before the proxy (the lookup's footer links)", () => {
+    expect(cleared(visit("/annual-report/colorado", { "sec-fetch-dest": "empty", "sec-fetch-mode": "cors" }))).toBe(false);
+    expect(cleared(visit("/annual-report"))).toBe(false);
   });
 });
