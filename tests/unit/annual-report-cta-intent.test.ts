@@ -51,4 +51,9 @@ describe("annual report pages", () => {
     expect(cleared(visit("/find?state=PA"))).toBe(false);
     expect(cleared(visit("/annual-report/pennsylvania", { "next-router-prefetch": "1" }))).toBe(false);
   });
+
+  it("keep it on a full-page prefetch, which carries no prefetch header (the lookup's footer links)", () => {
+    expect(cleared(visit("/annual-report/colorado", { rsc: "1", "next-router-state-tree": "%5B%5D" }))).toBe(false);
+    expect(cleared(visit("/annual-report", { rsc: "1" }))).toBe(false);
+  });
 });
