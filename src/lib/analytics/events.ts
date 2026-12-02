@@ -1,6 +1,8 @@
 export const ANALYTICS_EVENTS = [
   "landing_viewed",
   "state_page_viewed",
+  // The business lookup (/find) opened; properties.intent says when the visitor came for a registered agent.
+  "lookup_viewed",
   "lookup_started",
   "lookup_completed",
   "filing_cta_clicked",
@@ -43,6 +45,7 @@ export function isAnalyticsEvent(v: unknown): v is AnalyticsEvent {
 export const FUNNEL_STEPS: { event: AnalyticsEvent; label: string }[] = [
   { event: "landing_viewed", label: "Landing page" },
   { event: "state_page_viewed", label: "State page viewed" },
+  { event: "lookup_viewed", label: "Lookup page viewed" },
   { event: "lookup_started", label: "Lookup started" },
   { event: "lookup_completed", label: "Lookup completed" },
   { event: "filing_cta_clicked", label: "“Have us file it” clicked" },

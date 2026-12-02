@@ -1,13 +1,14 @@
 "use client";
 
 import { ArrowRight, Info } from "@phosphor-icons/react";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics/client";
 import { Checkbox, Field, Select } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { LabeledInput } from "@/components/intake/fields";
 import { ErrorSummary } from "@/components/intake/intake-form";
 import { fieldId } from "@/components/intake/types";
+import { agentLookupPriceLines, type ChangeFees } from "@/lib/registered-agent/lookup-price";
 import type { LookupFormState, LookupJurisdictionOption, LookupValues } from "./types";
 
 const LABELS: Record<string, string> = {
@@ -65,6 +66,7 @@ export function LookupForm({
   defaults,
   maxDate,
   forAgent = false,
+  agentPrice = null,
 }: {
   action: (state: LookupFormState, formData: FormData) => Promise<LookupFormState>;
   jurisdictions: LookupJurisdictionOption[];
@@ -73,15 +75,36 @@ export function LookupForm({
   maxDate: string;
   /** The visitor came for a registered agent: no annual report questions, and the button says what happens next. */
   forAgent?: boolean;
+  /** Registered agent visitors only: the yearly price and each state's change-of-agent fees, shown above the form. */
+  agentPrice?: { priceCents: number; changeFees: Record<string, ChangeFees> } | null;
 }) {
   const [state, formAction] = useActionState(action, { errors: {}, nonce: 0 });
   const v = state.values ?? defaults;
   const [stateCode, setStateCode] = useState(defaults.stateCode);
   const [isForeign, setIsForeign] = useState(defaults.isForeign);
+  const [entityType, setEntityType] = useState(defaults.entityType);
   const started = useRef(false);
   const selected = jurisdictions.find((j) => j.code === stateCode) ?? null;
   const e = state.errors;
   const hasErrors = Object.keys(e).length > 0 || Boolean(state.formError);
+
+  // One view per page load: how many open the lookup, beside how many start and finish it.
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
+    track("lookup_viewed", defaults.stateCode ? { stateCode: defaults.stateCode } : {});
+  }, [defaults.stateCode]);
+
+  const priceLines =
+    forAgent && agentPrice
+      ? agentLookupPriceLines({
+          priceCents: agentPrice.priceCents,
+          stateName: selected?.name ?? null,
+          fees: selected ? (agentPrice.changeFees[selected.code] ?? null) : null,
+          entityType: entityType || null,
+        })
+      : null;
 
   function onFirstInteraction() {
     if (started.current) return;
@@ -97,6 +120,13 @@ export function LookupForm({
       onChange={onFirstInteraction}
       className="grid gap-6 sm:gap-7"
     >
+      {priceLines ? (
+        <div className="grid gap-1 rounded-[var(--radius-control)] border border-border-strong bg-surface-2 px-4 py-3.5 text-[15px] leading-6" aria-live="polite">
+          <p className="font-semibold text-fg">{priceLines[0]}</p>
+          {priceLines[1] ? <p className="text-muted">{priceLines[1]}</p> : null}
+        </div>
+      ) : null}
+
       {hasErrors ? (
         <ErrorSummary errors={e} formError={state.formError} describe={(k) => LABELS[k] ?? ""} focusKey={state.nonce} />
       ) : null}
@@ -141,6 +171,7 @@ export function LookupForm({
             id={fieldId("entityType")}
             name="entityType"
             defaultValue={v.entityType}
+            onChange={(ev) => setEntityType(ev.currentTarget.value)}
             required
             aria-invalid={e.entityType ? true : undefined}
             aria-describedby={e.entityType ? `${fieldId("entityType")}-error` : undefined}

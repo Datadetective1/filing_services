@@ -5,6 +5,7 @@ import { trackServer } from "@/lib/analytics/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { clientIpHash, isSameOrigin } from "@/lib/security/request";
+import { readServiceIntent } from "@/lib/services/intent";
 
 export const dynamic = "force-dynamic";
 
@@ -13,12 +14,15 @@ const CLIENT_EVENTS = [
   "visit_started",
   "landing_viewed",
   "state_page_viewed",
+  "lookup_viewed",
   "lookup_started",
   "lookup_completed",
   "filing_cta_clicked",
   "checkout_cancelled",
   "service_page_viewed",
 ] as const satisfies readonly AnalyticsEvent[];
+
+const LOOKUP_EVENTS: ReadonlySet<string> = new Set(["lookup_viewed", "lookup_started"]);
 
 const body = z.object({
   event: z.enum(CLIENT_EVENTS),
@@ -49,7 +53,11 @@ export async function POST(request: NextRequest) {
     stateCode: parsed.data.stateCode ?? null,
     entityType: parsed.data.entityType ?? null,
     // Browser-reported and unauthenticated: the funnel can tell these apart from server-attested steps.
-    properties: { source: "client" },
+    // On the business lookup, the server-set intent cookie says who came for a registered agent.
+    properties: {
+      source: "client",
+      ...(LOOKUP_EVENTS.has(parsed.data.event) && (await readServiceIntent()) ? { intent: "registered_agent" } : {}),
+    },
   });
   return new NextResponse(null, { status: 204 });
 }
