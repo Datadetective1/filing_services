@@ -87,6 +87,18 @@ export const DEFAULT_TEMPLATES: TemplateDef[] = [
     description: "Sent when a checkout payment fails.",
   },
   {
+    key: "checkout_expired",
+    category: "transactional",
+    subject: "Finishing your {{state_name}} {{order_name}}",
+    body:
+      "{{greeting}}\n\n" +
+      "Thanks for starting your {{order_name}} order for {{company_name}}. The checkout closed before payment went through, so nothing was charged.\n\n" +
+      "If you'd still like to go ahead, your details are saved, so it only takes a minute. The total is {{amount}}.{{included_note}}\n\n" +
+      "If something got in the way or you have a question, just reply to this email and we'll help.",
+    ctaLabel: "Finish your order",
+    description: "Sent once when a checkout closes unpaid (at most one a week per customer).",
+  },
+  {
     key: "information_requested",
     category: "transactional",
     subject: "Action needed: {{state_name}} {{filing_title}} for {{company_name}}",
