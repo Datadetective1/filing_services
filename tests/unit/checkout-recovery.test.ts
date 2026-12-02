@@ -124,18 +124,30 @@ describe("afterCheckoutExpired", () => {
       vars: {
         greeting: "Hi Jordan,",
         company_name: "Acme Solutions LLC",
+        company_name_end: "Acme Solutions LLC.",
         state_name: "Virginia",
         order_name: "registered agent switch",
         amount: "$119.00",
         included_note: " Filing the change of registered agent with Virginia is included.",
       },
     });
+    expect(r.text).toContain("order for Acme Solutions LLC. The checkout closed");
     expect(r.subject).toBe("Finishing your Virginia registered agent switch");
     expect(r.text).toContain("Hi Jordan,");
     expect(r.text).toContain("nothing was charged");
     expect(r.text).toContain("The total is $119.00. Filing the change of registered agent with Virginia is included.");
     expect(r.text).toContain("just reply to this email");
     expect(r.text.split("\n----")[0]).not.toMatch(/\.gov|secretary of state|—|--/i);
+  });
+
+  it("never doubles the period after a name that already ends in one", async () => {
+    setup();
+    responders.businesses = () => ({ data: { legal_name: "MYSTIC PIZZA, L.L.C." }, error: null });
+    await afterCheckoutExpired("pay-1", NOW);
+    expect(sendNotification.mock.calls[0][0].vars.company_name_end).toBe("MYSTIC PIZZA, L.L.C.");
+    setup();
+    await afterCheckoutExpired("pay-1", NOW);
+    expect(sendNotification.mock.calls[1][0].vars.company_name_end).toBe("Acme Solutions LLC.");
   });
 
   it("says Hi without a name when the profile has none", async () => {
