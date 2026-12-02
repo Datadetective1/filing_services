@@ -20,6 +20,9 @@ import { searchRegistry, selectRegistryEntity } from "./registry-actions";
 import { readLookupHomeJurisdiction } from "./lookup-extras";
 import { businessServicesPagesEnabled } from "@/lib/registered-agent/sales";
 import { readServiceIntent } from "@/lib/services/intent";
+import { publicServicePrices } from "@/lib/services/public-prices";
+import { RA_JURISDICTIONS, changeOfAgentFeeCents } from "@/lib/registered-agent/jurisdictions";
+import type { ChangeFees } from "@/lib/registered-agent/lookup-price";
 
 export const metadata: Metadata = {
   title: "Find your business",
@@ -73,6 +76,21 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
   const paRule = findRule("PA", "llc");
   const agency = pa?.agency.name.split(" - ")[0] ?? "Pennsylvania Department of State";
 
+  // A visitor here for a registered agent sees the yearly price, and their state's change fee, before typing.
+  const agentPriceCents = forAgent ? ((await publicServicePrices().catch(() => ({}))) as { registered_agent?: number }).registered_agent : undefined;
+  const agentPrice =
+    forAgent && typeof agentPriceCents === "number"
+      ? {
+          priceCents: agentPriceCents,
+          changeFees: Object.fromEntries(
+            RA_JURISDICTIONS.map((j): [string, ChangeFees] => [
+              j.code,
+              { llc: changeOfAgentFeeCents(j.code, "llc"), corporation: changeOfAgentFeeCents(j.code, "corporation") },
+            ]),
+          ),
+        }
+      : null;
+
   const lookupForm = (
     <LookupForm
       action={submitLookup}
@@ -81,6 +99,7 @@ export default async function FindPage({ searchParams }: PageProps<"/find">) {
       defaults={defaults}
       maxDate={todayInTimeZone("America/New_York")}
       forAgent={forAgent}
+      agentPrice={agentPrice}
     />
   );
   // Where the state's register can be searched, the search is the whole first step and the
