@@ -265,6 +265,8 @@ function wholesaleFor(code: ServiceCode): number {
       return WHOLESALE.formation;
     case "provider_annual_report":
       return WHOLESALE.annualReport;
+    case "ein_assistance":
+      return WHOLESALE.einWithSsn;
     default:
       return 0;
   }
@@ -276,7 +278,7 @@ function wholesaleFor(code: ServiceCode): number {
  */
 export function economicsFromLines(
   lines: { kind: "service_fee" | "government_fee"; serviceCode: ServiceCode; amountCents: number }[],
-  opts: { absorbedChangeCents?: number } = {},
+  opts: { absorbedChangeCents?: number; einWithoutSsn?: boolean } = {},
 ): OrderEconomicsDraft[] {
   const codes = [...new Set(lines.map((l) => l.serviceCode))];
   return codes.map((code) => {
@@ -286,7 +288,7 @@ export function economicsFromLines(
       fulfillmentMethod: code === "annual_report" ? "internal_manual" : "registered_agents_inc",
       serviceRevenueCents: mine.filter((l) => l.kind === "service_fee").reduce((n, l) => n + l.amountCents, 0),
       governmentFeesCollectedCents: mine.filter((l) => l.kind === "government_fee").reduce((n, l) => n + l.amountCents, 0),
-      wholesaleCostCents: wholesaleFor(code),
+      wholesaleCostCents: code === "ein_assistance" && opts.einWithoutSsn ? WHOLESALE.einWithoutSsn : wholesaleFor(code),
       acquisitionCostCents: code === "change_registered_agent" ? (opts.absorbedChangeCents ?? changeOfAgentAbsorbedCents()) : 0,
     };
   });

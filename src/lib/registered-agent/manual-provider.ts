@@ -78,6 +78,7 @@ export function providerEntrySheet(input: {
           ...(text("agent_name") ? [{ label: "Agent name", value: text("agent_name") }] : []),
           ...(text("agent_address") ? [{ label: "Agent address", value: text("agent_address") }] : []),
           ...(typeof d.authorized_shares === "number" ? [{ label: "Authorized shares", value: d.authorized_shares.toLocaleString("en-US") }] : []),
+          ...(text("ein") ? [{ label: "EIN", value: text("ein") }] : []),
         ]
       : []),
     ...(input.kind === "annual_report"

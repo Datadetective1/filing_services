@@ -9,6 +9,7 @@ import { Notice } from "@/components/ui/surface";
 import { formatCents } from "@/lib/domain/money";
 import { businessServicesIndexable, businessServicesPagesEnabled, formationOpenStates } from "@/lib/registered-agent/sales";
 import { placesText } from "@/lib/registered-agent/public-copy";
+import { FOUNDER_PACKAGE_PATH } from "@/lib/services/founder-package";
 import { publicServicePrices } from "@/lib/services/public-prices";
 import { formationStatePath } from "@/lib/seo/formation-pages";
 import { breadcrumbJsonLd, businessServiceJsonLd, graph } from "@/lib/seo/json-ld";
@@ -134,6 +135,13 @@ export default async function BusinessFormationPage() {
               <li>The state fee is passed through at cost. We add nothing to it.</li>
               <li>
                 Registered agent service is optional{prices.registered_agent !== undefined ? ` (${money(prices.registered_agent)} a year)` : ""}. You can name any agent you like.
+              </li>
+              <li>
+                Founding from outside the US? See the{" "}
+                <Link href={FOUNDER_PACKAGE_PATH} className={textLinkClasses}>
+                  LLC, agent and EIN package
+                </Link>
+                .
               </li>
               <li>
                 Already formed? See{" "}

@@ -10,6 +10,11 @@ import {
   formationSaleCheck,
 } from "@/lib/registered-agent/sales";
 import { previewFormation } from "@/lib/services/formation";
+import {
+  FOUNDER_PACKAGE_PARAM,
+  FOUNDER_PACKAGE_PATH,
+  isFounderPackageState,
+} from "@/lib/services/founder-package";
 import { loadOrderPrefill } from "@/lib/services/orders";
 import { backLinkClass } from "@/components/dashboard/section";
 import { FormationOrderForm } from "@/components/services/formation-order-form";
@@ -38,14 +43,21 @@ export default async function FormationPage(
   if (!businessServicesPagesEnabled()) notFound();
   const sp = await props.searchParams;
   const stateParam = (first(sp.state) ?? "").toUpperCase();
-  const typeParam = first(sp.type) === "corporation" ? "corporation" : "llc";
+  // The non-US founder package: LLCs only, in its own few states, with the agent and EIN included.
+  const founderPackage = first(sp.package) === FOUNDER_PACKAGE_PARAM;
+  const typeParam = founderPackage
+    ? "llc"
+    : first(sp.type) === "corporation"
+      ? "corporation"
+      : "llc";
   const user = await requireUser(
-    `/dashboard/services/formation${stateParam ? `?state=${stateParam}&type=${typeParam}` : ""}`,
+    `/dashboard/services/formation${stateParam ? `?state=${stateParam}&type=${typeParam}` : ""}${founderPackage ? `${stateParam ? "&" : "?"}package=${FOUNDER_PACKAGE_PARAM}` : ""}`,
   );
-  const states = RA_JURISDICTIONS.filter(
-    (j) =>
-      formationSaleCheck(j.code, "llc").ok ||
-      formationSaleCheck(j.code, "corporation").ok,
+  const states = RA_JURISDICTIONS.filter((j) =>
+    founderPackage
+      ? isFounderPackageState(j.code) && formationSaleCheck(j.code, "llc").ok
+      : formationSaleCheck(j.code, "llc").ok ||
+        formationSaleCheck(j.code, "corporation").ok,
   ).map((j) => ({
     code: j.code,
     name: j.name,
@@ -54,7 +66,11 @@ export default async function FormationPage(
   const preview = chosen
     ? await previewFormation({ stateCode: chosen.code, entityType: typeParam })
     : null;
-  const quote = preview?.sale.ok ? preview.quote : null;
+  const quote = preview?.sale.ok
+    ? founderPackage
+      ? preview.packageQuote
+      : preview.quote
+    : null;
   const prefill = quote ? await loadOrderPrefill(user.id, "") : null;
 
   return (
@@ -64,9 +80,22 @@ export default async function FormationPage(
         Dashboard
       </Link>
       <h1 className="mt-3 text-[26px] font-semibold leading-tight text-fg sm:text-[34px]">
-        Form your business
+        {founderPackage ? "Your US LLC, agent and EIN" : "Form your business"}
       </h1>
-      {quote ? (
+      {quote && founderPackage ? (
+        <p className="mt-2 text-[17px] text-fg">
+          <span className="tnum font-semibold">
+            {formatCents(quote.dueTodayCents)}
+          </span>
+          <span className="text-muted">
+            {" "}
+            all in, including the {preview?.jurisdiction.name} filing fee.
+            {quote.renewal
+              ? ` After the first year, only the registered agent renews, at ${formatCents(quote.renewal.amountCents)} a year.`
+              : ""}
+          </span>
+        </p>
+      ) : quote ? (
         <p className="mt-2 text-[17px] text-fg">
           <span className="tnum font-semibold">
             {formatCents(quote.dueTodayCents)}
@@ -120,12 +149,19 @@ export default async function FormationPage(
                   ))}
                 </Select>
               </Field>
-              <Field label="Type" htmlFor="type">
-                <Select id="type" name="type" defaultValue={typeParam}>
-                  <option value="llc">LLC</option>
-                  <option value="corporation">Corporation</option>
-                </Select>
-              </Field>
+              {founderPackage ? (
+                <>
+                  <input type="hidden" name="type" value="llc" />
+                  <input type="hidden" name="package" value={FOUNDER_PACKAGE_PARAM} />
+                </>
+              ) : (
+                <Field label="Type" htmlFor="type">
+                  <Select id="type" name="type" defaultValue={typeParam}>
+                    <option value="llc">LLC</option>
+                    <option value="corporation">Corporation</option>
+                  </Select>
+                </Field>
+              )}
               <Button type="submit" variant="secondary">
                 {chosen ? "Update price" : "See price"}
               </Button>
@@ -136,8 +172,10 @@ export default async function FormationPage(
         {chosen && preview && !quote ? (
           <Notice tone="warning" title="Not available yet">
             <p>
-              {preview.sale.reason ?? "Formation isn't open here yet."} Nothing
-              has been charged.
+              {founderPackage && preview.sale.ok
+                ? `The founder package isn't available in ${preview.jurisdiction.name} yet.`
+                : (preview.sale.reason ?? "Formation isn't open here yet.")}{" "}
+              Nothing has been charged.
             </p>
           </Notice>
         ) : null}
@@ -160,6 +198,7 @@ export default async function FormationPage(
               stateCode={preview.jurisdiction.code}
               stateName={preview.jurisdiction.name}
               entityType={typeParam}
+              founderPackage={founderPackage}
               totalLabel={formatCents(quote.dueTodayCents)}
               totalWithAgentLabel={
                 preview.addOnQuote
@@ -167,8 +206,8 @@ export default async function FormationPage(
                   : null
               }
               agentRenewalLabel={
-                preview.addOnQuote?.renewal
-                  ? formatCents(preview.addOnQuote.renewal.amountCents)
+                (founderPackage ? quote.renewal : preview.addOnQuote?.renewal)
+                  ? formatCents((founderPackage ? quote.renewal : preview.addOnQuote?.renewal)!.amountCents)
                   : null
               }
               prefill={{
@@ -179,6 +218,17 @@ export default async function FormationPage(
           </Card>
         ) : null}
 
+        {founderPackage ? (
+          <p className="text-sm text-muted">
+            What&apos;s included?{" "}
+            <Link
+              href={FOUNDER_PACKAGE_PATH}
+              className="font-medium text-fg underline decoration-border-strong underline-offset-4 hover:decoration-fg"
+            >
+              The founder package
+            </Link>
+          </p>
+        ) : (
         <p className="text-sm text-muted">
           Forming it yourself and just need an agent?{" "}
           <Link
@@ -188,6 +238,7 @@ export default async function FormationPage(
             Registered agent for a new business
           </Link>
         </p>
+        )}
       </div>
     </Container>
   );

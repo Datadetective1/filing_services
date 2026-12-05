@@ -53,6 +53,9 @@ function assertCents(n: number, what: string) {
   if (!Number.isInteger(n) || n < 0) throw new QuoteError(`Invalid ${what}`);
 }
 
+const EIN_WITHOUT_SSN_TIMING =
+  "Without a US SSN or ITIN the IRS issues the EIN by fax, which usually takes a few weeks after the LLC is approved. We send it to your dashboard when it arrives.";
+
 const RENEWAL_TERMS =
   "Renews every year at the same published price unless you cancel before the renewal date. Cancelling stops future renewals; it does not change the state's record by itself.";
 
@@ -175,7 +178,13 @@ export function formationQuote(input: {
   formationGovernmentFeeCents: number | null;
   /** Present only when the customer ticked the add-on. */
   registeredAgentAddOn?: PriceInput | null;
+  /**
+   * The non-US founder package: the agent is part of the package (not an optional add-on) and
+   * an EIN for an owner without a US SSN or ITIN is added at its package price.
+   */
+  founderPackageEin?: PriceInput | null;
 }): ServiceQuote {
+  if (input.founderPackageEin && !input.registeredAgentAddOn) throw new QuoteError("The founder package includes registered agent service");
   assertCents(input.formationPrice.serviceFeeCents, "formation price");
   if (input.formationGovernmentFeeCents === null) throw new QuoteError(`The ${input.stateName} formation fee is not verified`);
   assertCents(input.formationGovernmentFeeCents, "formation fee");
@@ -204,17 +213,34 @@ export function formationQuote(input: {
       kind: "service_fee",
       serviceCode: "registered_agent",
       billing: "annual",
-      description: `Registered agent service in ${input.stateName}, first year (optional)`,
+      description: input.founderPackageEin
+        ? `Registered agent service in ${input.stateName}, first year`
+        : `Registered agent service in ${input.stateName}, first year (optional)`,
       amountCents: input.registeredAgentAddOn.serviceFeeCents,
-      addOn: true,
+      addOn: !input.founderPackageEin,
     });
     prices.push(input.registeredAgentAddOn);
+  }
+  if (input.founderPackageEin) {
+    assertCents(input.founderPackageEin.serviceFeeCents, "EIN price");
+    lines.push({
+      kind: "service_fee",
+      serviceCode: "ein_assistance",
+      billing: "one_time",
+      description: "EIN (US tax ID) for an owner without a US SSN or ITIN",
+      amountCents: input.founderPackageEin.serviceFeeCents,
+      addOn: false,
+    });
+    prices.push(input.founderPackageEin);
   }
   return finish(lines, prices, {
     renewal: input.registeredAgentAddOn
       ? { amountCents: input.registeredAgentAddOn.serviceFeeCents, description: `Registered agent service in ${input.stateName}, per year` }
       : null,
-    disclosures: input.registeredAgentAddOn ? [RENEWAL_TERMS] : [],
+    disclosures: [
+      ...(input.registeredAgentAddOn ? [RENEWAL_TERMS] : []),
+      ...(input.founderPackageEin ? [EIN_WITHOUT_SSN_TIMING] : []),
+    ],
   });
 }
 
