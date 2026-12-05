@@ -29,9 +29,9 @@ export function FounderPackageVisual({ stateCode }: { stateCode: string }) {
         <path d="M 112 60 C 170 -6, 250 16, 262 70" fill="none" stroke="var(--highlight)" strokeWidth="1.4" strokeDasharray="3 4" className="fp-route" />
         <circle cx="262" cy="70" r="4.5" fill="var(--highlight)" />
         <circle cx="262" cy="70" r="10" fill="none" stroke="var(--highlight)" strokeOpacity="0.5" className="fp-ping" />
-        <text x="262" y="92" textAnchor="middle" fill="var(--ink-fg)" fontSize="10" fontWeight="700" letterSpacing="1.5">{stateCode}</text>
+        <text x="262" y="54" textAnchor="middle" fill="var(--ink-fg)" fontSize="10" fontWeight="700" letterSpacing="1.5">{stateCode}</text>
       </svg>
-      <div className="relative mt-24 grid gap-3 [perspective:900px] sm:mt-28">
+      <div className="relative mt-28 grid gap-3 [perspective:900px] sm:mt-36">
         {cards.map((c, i) => (
           <div
             key={c.k}
