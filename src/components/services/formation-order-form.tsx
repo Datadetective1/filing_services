@@ -72,7 +72,7 @@ export function FormationOrderForm({
         <Field
           label="Business street address"
           htmlFor="principalAddress"
-          hint={founderPackage ? "Not a PO box. It can be outside the US." : "Not a PO box. Your home address is fine."}
+          hint={founderPackage ? "Not a PO box." : "Not a PO box. Your home address is fine."}
         >
           <Input
             id="principalAddress"
