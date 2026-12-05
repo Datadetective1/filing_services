@@ -23,6 +23,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { SERVICES, STANDARD_PRICE_VARIANT, WHOLESALE } from "./catalog";
 import { economicsFromLines } from "./economics";
+import { FOUNDER_PACKAGE_PARAM, FOUNDER_PACKAGE_STATES, FOUNDER_PACKAGE_VARIANT, isFounderPackageState } from "./founder-package";
 import { applyVerified, ServiceOrderError } from "./orders";
 import {
   formationQuote,
@@ -46,6 +47,8 @@ export interface FormationPreview {
   addOnSale: SaleCheck;
   quote: ServiceQuote | null;
   addOnQuote: ServiceQuote | null;
+  /** The non-US founder package (formation + agent + EIN without SSN), where it is sold. */
+  packageQuote: ServiceQuote | null;
 }
 
 function priceInput(p: ServicePrice | null, what: string): PriceInput {
@@ -75,6 +78,7 @@ export async function previewFormation(input: {
     addOnSale,
     quote: null,
     addOnQuote: null,
+    packageQuote: null,
   };
   if (!sale.ok) return base;
   const prices = await listActivePricesAdmin();
@@ -114,10 +118,31 @@ export async function previewFormation(input: {
           ),
         })
       : null;
+    // The package's EIN line has its own price variant. It never falls back to another EIN
+    // price, so the package total is exactly what was approved for it or isn't offered at all.
+    const einPrice =
+      addOnQuote && input.entityType === "llc" && isFounderPackageState(j.code)
+        ? resolveServicePrice(prices, {
+            filingTypeCode: SERVICES.ein_assistance.filingTypeCode,
+            ...scope,
+            variant: FOUNDER_PACKAGE_VARIANT,
+          })
+        : null;
+    const packageQuote =
+      addOnQuote && agentPrice && einPrice && einPrice.variant === FOUNDER_PACKAGE_VARIANT
+        ? formationQuote({
+            stateName: j.name,
+            formationPrice,
+            formationGovernmentFeeCents: fee,
+            registeredAgentAddOn: priceInput(agentPrice, "registered agent service"),
+            founderPackageEin: priceInput(einPrice, "the founder package"),
+          })
+        : null;
     return {
       ...base,
       quote,
       addOnQuote,
+      packageQuote,
       addOnSale: addOnQuote
         ? addOnSale
         : {
@@ -145,6 +170,8 @@ export interface FormationInput {
   contactName: string;
   contactPhone: string;
   addRegisteredAgent: boolean;
+  /** The non-US founder package: LLC + our agent + an EIN for an owner without a US SSN. */
+  founderPackage: boolean;
   /** The customer's own agent, when they don't add ours. */
   agentName: string | null;
   agentAddress: string | null;
@@ -206,8 +233,12 @@ export function validateFormationInput(
       ok: false,
       error: "Enter a phone number we can reach that person on.",
     };
+  const founderPackage = raw.package === FOUNDER_PACKAGE_PARAM;
+  if (founderPackage && entityType !== "llc")
+    return { ok: false, error: "The founder package is for LLCs." };
+  // The package always includes our agent, whatever the form sent.
   const addRegisteredAgent =
-    raw.addRegisteredAgent === "on" || raw.addRegisteredAgent === true;
+    founderPackage || raw.addRegisteredAgent === "on" || raw.addRegisteredAgent === true;
   let agentName: string | null = null;
   let agentAddress: string | null = null;
   if (!addRegisteredAgent) {
@@ -248,6 +279,7 @@ export function validateFormationInput(
       contactName,
       contactPhone,
       addRegisteredAgent,
+      founderPackage,
       agentName,
       agentAddress,
       authorizedShares,
@@ -274,8 +306,17 @@ export async function startFormationCheckout(
         "Registered agent service can't be added here yet.",
       "unavailable",
     );
+  if (input.founderPackage && !preview.packageQuote)
+    throw new ServiceOrderError(
+      `The founder package isn't available in ${preview.jurisdiction.name}. Nothing has been charged.`,
+      "unavailable",
+    );
   const j = preview.jurisdiction;
-  const quote = input.addRegisteredAgent ? preview.addOnQuote! : preview.quote;
+  const quote = input.founderPackage
+    ? preview.packageQuote!
+    : input.addRegisteredAgent
+      ? preview.addOnQuote!
+      : preview.quote;
 
   const provider = getPaymentProvider();
   if (requiresApprovedPrice(provider.mode) && !quote.pricesApproved) {
@@ -308,7 +349,7 @@ export async function startFormationCheckout(
   const businessId = String(biz.id);
 
   const db = createAdminClient();
-  const economics = economicsFromLines(quote.lines);
+  const economics = economicsFromLines(quote.lines, { einWithoutSsn: input.founderPackage });
   const { data: order, error: orderError } = await db
     .from("orders")
     .insert({
@@ -324,6 +365,7 @@ export async function startFormationCheckout(
         kind: "business_services",
         service: "formation",
         registered_agent_add_on: input.addRegisteredAgent,
+        ...(input.founderPackage ? { package: "non_us_founder" } : {}),
         state_code: j.code,
         state_name: j.name,
         entity_type: input.entityType,
@@ -400,6 +442,8 @@ export async function startFormationCheckout(
     ...(input.authorizedShares !== null
       ? { authorized_shares: input.authorizedShares }
       : {}),
+    // The provider orders the EIN with the formation; the owner has no US SSN or ITIN.
+    ...(input.founderPackage ? { ein: "Order an EIN: responsible owner has no US SSN or ITIN" } : {}),
   };
   const providerOrders: Record<string, unknown>[] = [
     {
@@ -410,7 +454,7 @@ export async function startFormationCheckout(
       kind: "formation",
       state_code: j.code,
       government_fee_cents: quote.governmentFeeCents,
-      wholesale_cost_cents: WHOLESALE.formation,
+      wholesale_cost_cents: WHOLESALE.formation + (input.founderPackage ? WHOLESALE.einWithoutSsn : 0),
       details,
     },
   ];
@@ -479,7 +523,7 @@ export async function startFormationCheckout(
     description: `Formation of ${input.businessName} in ${j.name}`,
     successUrl: absoluteUrl(`/dashboard/services/formation/${orderId}`),
     cancelUrl: absoluteUrl(
-      `/dashboard/services/formation?state=${j.code}&type=${input.entityType}&cancelled=1`,
+      `/dashboard/services/formation?state=${j.code}&type=${input.entityType}${input.founderPackage ? `&package=${FOUNDER_PACKAGE_PARAM}` : ""}&cancelled=1`,
     ),
     idempotencyKey: `formation-checkout:${payment.id}`,
   });
@@ -497,6 +541,7 @@ export async function startFormationCheckout(
     after: {
       service: "formation",
       registered_agent_add_on: input.addRegisteredAgent,
+      founder_package: input.founderPackage,
       total_cents: quote.dueTodayCents,
       mode: provider.mode,
       state_code: j.code,
@@ -511,7 +556,7 @@ export async function startFormationCheckout(
       order_id: orderId,
       service_code: "formation",
       registered_agent_add_on: input.addRegisteredAgent,
-      price_variant: STANDARD_PRICE_VARIANT,
+      price_variant: input.founderPackage ? FOUNDER_PACKAGE_VARIANT : STANDARD_PRICE_VARIANT,
     },
   });
   return { url: session.url };
@@ -606,4 +651,36 @@ export async function loadFormationStatus(
     filingStatus: po?.status ?? "new_order",
     subscriptionId: sub?.id ?? null,
   };
+}
+
+export interface FounderPackageOffer {
+  code: string;
+  name: string;
+  /** The state's LLC formation fee, passed through at cost. */
+  stateFeeCents: number;
+  /** Our three service lines together (formation + first year of agent + EIN). */
+  packageCents: number;
+  /** What the customer pays today. */
+  totalCents: number;
+  /** What renews each year after the first (the agent only). */
+  renewalCents: number | null;
+}
+
+/** The founder package's price in each of its states that is open right now, A to Z. */
+export async function founderPackageOffers(): Promise<FounderPackageOffer[]> {
+  const out: FounderPackageOffer[] = [];
+  for (const code of FOUNDER_PACKAGE_STATES) {
+    const p = await previewFormation({ stateCode: code, entityType: "llc" });
+    const q = p?.packageQuote;
+    if (!p || !q) continue;
+    out.push({
+      code: p.jurisdiction.code,
+      name: p.jurisdiction.name,
+      stateFeeCents: q.governmentFeeCents,
+      packageCents: q.serviceFeeCents,
+      totalCents: q.dueTodayCents,
+      renewalCents: q.renewal?.amountCents ?? null,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -18,6 +18,7 @@ export function FormationOrderForm({
   stateCode,
   stateName,
   entityType,
+  founderPackage = false,
   totalLabel,
   totalWithAgentLabel,
   agentRenewalLabel,
@@ -30,6 +31,8 @@ export function FormationOrderForm({
   stateCode: string;
   stateName: string;
   entityType: "llc" | "corporation";
+  /** The non-US founder package: our agent is included (no choice), the EIN is part of it. */
+  founderPackage?: boolean;
   totalLabel: string;
   /** Null when registered agent service can't be added here. */
   totalWithAgentLabel: string | null;
@@ -37,12 +40,14 @@ export function FormationOrderForm({
   prefill: { contactName: string; contactPhone: string };
 }) {
   const [state, onSubmit, pending] = useSubmitAction(action);
-  const [withAgent, setWithAgent] = useState(false);
+  const [ticked, setWithAgent] = useState(false);
+  const withAgent = founderPackage || ticked;
   const isLlc = entityType === "llc";
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
       <input type="hidden" name="stateCode" value={stateCode} />
       <input type="hidden" name="entityType" value={entityType} />
+      {founderPackage ? <input type="hidden" name="package" value="founder" /> : null}
       <fieldset className="grid gap-4">
         <legend className="mb-1 text-[16px] font-semibold text-fg">
           Your business
@@ -67,7 +72,7 @@ export function FormationOrderForm({
         <Field
           label="Business street address"
           htmlFor="principalAddress"
-          hint="Not a PO box. Your home address is fine."
+          hint={founderPackage ? "Not a PO box." : "Not a PO box. Your home address is fine."}
         >
           <Input
             id="principalAddress"
@@ -80,7 +85,7 @@ export function FormationOrderForm({
         <Field
           label={isLlc ? "Members (owners)" : "Directors"}
           htmlFor="owners"
-          hint="Full name and address for each, one per line."
+          hint={founderPackage ? "Full name and home address for each, one per line, including country." : "Full name and address for each, one per line."}
         >
           <Textarea
             id="owners"
@@ -139,7 +144,12 @@ export function FormationOrderForm({
         <legend className="mb-1 text-[16px] font-semibold text-fg">
           Registered agent
         </legend>
-        {totalWithAgentLabel ? (
+        {founderPackage ? (
+          <p className="rounded-[var(--radius-control)] border border-border bg-surface p-4 text-[15px] text-fg">
+            Included: ours, in {stateName}{agentRenewalLabel ? ` (${agentRenewalLabel} a year after the first year)` : ""}.{" "}
+            <span className="text-muted">Our address goes on the state record, not yours.</span>
+          </p>
+        ) : totalWithAgentLabel ? (
           <label className="flex items-start gap-3 rounded-[var(--radius-control)] border border-border bg-surface p-4 text-[15px] text-fg">
             <Checkbox name="addRegisteredAgent" checked={withAgent} onChange={(e) => setWithAgent(e.target.checked)} />
             <span>
@@ -207,7 +217,7 @@ export function FormationOrderForm({
         className="w-full"
       >
         Pay{" "}
-        {withAgent && totalWithAgentLabel ? totalWithAgentLabel : totalLabel}{" "}
+        {founderPackage ? totalLabel : withAgent && totalWithAgentLabel ? totalWithAgentLabel : totalLabel}{" "}
         securely
       </SubmitButton>
     </form>

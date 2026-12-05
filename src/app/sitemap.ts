@@ -87,6 +87,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       ...MORE_SERVICE_SLUGS.map((slug) => ({ url: absoluteUrl(moreServicePath(slug)), changeFrequency: "monthly" as const, priority: 0.7 })),
       { url: absoluteUrl("/registered-agent"), changeFrequency: "monthly", priority: 0.9 },
       { url: absoluteUrl("/business-formation"), changeFrequency: "monthly", priority: 0.4 },
+      { url: absoluteUrl("/us-llc-for-non-us-founders"), changeFrequency: "monthly", priority: 0.4 },
       { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.8 },
       { url: absoluteUrl("/compare"), changeFrequency: "monthly", priority: 0.6 },
       { url: absoluteUrl(BEST_OF_PATHS["annual-report"]), changeFrequency: "monthly", priority: 0.8 },
